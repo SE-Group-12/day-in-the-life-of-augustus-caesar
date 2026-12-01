@@ -9,7 +9,17 @@ function App() {
 
   return (
     <>
-      <h1>Day in the life of Augustus Ceasear</h1>
+      <div id="chapter-select" class="chapter-select">
+        <h2>Chapter Select</h2>
+      </div>
+
+      <div id="current-chat" class="current-chat">
+        <h1>Chapter #: Title</h1>
+      </div>
+
+      <div id="chat-log" class="chat-log">
+        <h2>Chat Log</h2>
+      </div>
     </>
   )
 }
