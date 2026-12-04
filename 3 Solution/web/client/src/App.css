@@ -60,7 +60,8 @@ body,
   justify-content: space-between;
   gap: 10px;
   min-height: 0;
-  overflow: hidden;
+  /* Fallback for very short windows: scroll rather than hide the replies. */
+  overflow-y: auto;
   border: 2px solid transparent;
   padding: 8px 14px;
   text-align: center;
@@ -115,11 +116,41 @@ body,
     var(--gold-gradient) border-box;
 }
 
-.scene-card .scene-sky,
-.scene-card svg {
+.scene-card {
+  position: relative;
+}
+
+/* Temple at dusk fills the card; cropped from the sides on narrow screens. */
+.scene-background {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
-  display: block;
+  object-fit: cover;
+  object-position: center 60%;
+}
+
+/* Augustus stands in front of the temple, anchored to the bottom of the card. */
+.scene-portrait {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  height: 92%;
+  width: auto;
+  filter: drop-shadow(0 4px 10px rgba(20, 15, 40, 0.45));
+}
+
+.scene-label {
+  position: absolute;
+  top: 8px;
+  left: 10px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(20, 20, 45, 0.55);
+  color: #f3e7d3;
+  font-size: 0.65rem;
+  letter-spacing: 0.14em;
 }
 
 .speech-card,
@@ -287,5 +318,173 @@ body,
 
   .side-panel.is-open {
     display: flex;
+  }
+}
+/* Scene + favour pillar */
+.scene-row {
+  display: flex;
+  gap: 12px;
+  /* Takes whatever space is left so the replies always fit on screen.
+     Everything below it keeps a fixed size, so it doesn't jump when favour changes. */
+  flex: 1 1 0;
+  min-height: 120px;
+  max-height: 240px;
+}
+
+/* Compact speech box: name and favour change share one row, speech gets two fixed lines. */
+.speech-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.speech-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.speech-card p {
+  margin: 0;
+}
+
+.speech-text {
+  height: 2.8em;
+  line-height: 1.4;
+  overflow-y: auto;
+}
+
+.favour-feedback {
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.favour-feedback.is-positive {
+  color: #3f5f3a;
+}
+
+.favour-feedback.is-negative {
+  color: #8b2c22;
+}
+
+.scene-row .scene-card {
+  max-height: none;
+}
+
+.favour-pillar {
+  flex: 0 0 96px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 6px;
+  border: 2px solid transparent;
+  border-radius: 12px;
+  background:
+    linear-gradient(#f0f8ff, #f0f8ff) padding-box,
+    var(--gold-gradient) border-box;
+  box-sizing: border-box;
+}
+
+.favour-value {
+  font-family: Georgia, serif;
+  font-size: 1.4rem;
+  color: #1c1917;
+  line-height: 1;
+}
+
+.favour-badge {
+  padding: 1px 10px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #fff;
+}
+
+.favour-badge.is-positive {
+  background: #3f5f3a;
+}
+
+.favour-badge.is-negative {
+  background: #8b2c22;
+}
+
+.favour-feedback.is-empty,
+.favour-badge.is-empty {
+  visibility: hidden;
+}
+
+.pillar {
+  flex: 1;
+  min-height: 60px;
+  width: 64px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  filter: drop-shadow(2px 3px 3px rgba(60, 45, 20, 0.3));
+}
+
+.pillar-capital,
+.pillar-base {
+  display: block;
+  width: 64px;
+  flex-shrink: 0;
+}
+
+.pillar-capital {
+  height: 28px;
+}
+
+.pillar-base {
+  height: 19px;
+}
+
+.pillar-shaft {
+  display: block;
+  flex: 1;
+  width: 43px;
+  min-height: 30px;
+}
+
+.pillar-fill {
+  transform-box: view-box;
+  transform-origin: 50% 100%;
+  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.favour-pillar p {
+  margin: 0;
+  text-align: center;
+}
+
+.favour-label {
+  color: #b8860b;
+  letter-spacing: 0.12em;
+  font-size: 0.75rem;
+}
+
+.favour-rank {
+  font-family: Georgia, serif;
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+
+.favour-rank.is-enemy {
+  color: #a3261b;
+}
+
+.favour-next {
+  font-size: 0.7rem;
+  color: #57534e;
+}
+
+@media (max-width: 700px) {
+  .scene-row {
+    flex: 0 0 auto;
+    height: 220px;
+  }
+
+  .speech-text {
+    height: auto;
   }
 }

@@ -1,10 +1,65 @@
 import { useEffect, useState } from 'react'
 import './App.css'
+import FavourPillar from './FavourPillar'
+import forumTemple from './assets/forum-temple.png'
+import augustusPortrait from './assets/augustus-portrait.png'
+import augustusAngry from './assets/augustus-angry.png'
+import augustusStern from './assets/augustus-stern.png'
+import augustusSceptical from './assets/augustus-sceptical.png'
+import augustusBored from './assets/augustus-bored.png'
+import augustusFrustrated from './assets/augustus-frustrated.png'
+import augustusHaughty from './assets/augustus-haughty.png'
+import augustusInspired from './assets/augustus-inspired.png'
+import augustusProud from './assets/augustus-proud.png'
+import augustusThoughtful from './assets/augustus-thoughtful.png'
+import augustusPleased from './assets/augustus-pleased.png'
 
 const suggestedReplies = [
   { text: 'What is your greatest ambition?', change: 5 },
   { text: 'How do you keep the Senate in line?', change: -5 },
 ]
+
+// Number of player exchanges that make up one chapter.
+const CHAPTER_LENGTH = 10
+
+// Favour ranks shown under the favour pillar.
+const ENEMY_THRESHOLD = 10
+const STARTING_FAVOUR = 20
+
+const favourRanks = [
+  { name: 'Enemy', min: 0 },
+  { name: 'Stranger', min: ENEMY_THRESHOLD },
+  { name: 'Citizen', min: 35 },
+  { name: 'Client', min: 50 },
+  { name: 'Friend of Caesar', min: 75 },
+]
+
+// Augustus' default expression, used at the start and after neutral replies.
+const neutralPortrait = { src: augustusPortrait, alt: 'Augustus, calm, wearing a golden laurel wreath' }
+
+// Expressions shown when a reply loses favour. One is picked at random each time.
+const displeasedPortraits = [
+  { src: augustusAngry, alt: 'Augustus, shouting in anger' },
+  { src: augustusStern, alt: 'Augustus, frowning sternly' },
+  { src: augustusSceptical, alt: 'Augustus, looking sceptical' },
+  { src: augustusBored, alt: 'Augustus, resting his chin on his hand, bored' },
+  { src: augustusFrustrated, alt: 'Augustus, hand to his forehead in frustration' },
+  { src: augustusHaughty, alt: 'Augustus, looking down his nose, unimpressed' },
+]
+
+// Expressions shown when a reply gains favour. One is picked at random each time.
+const pleasedPortraits = [
+  { src: augustusInspired, alt: 'Augustus, gazing upward, inspired' },
+  { src: augustusProud, alt: 'Augustus, chin raised with a proud smile' },
+  { src: augustusThoughtful, alt: 'Augustus, hand to his chin, considering your words' },
+  { src: augustusPleased, alt: 'Augustus, smiling, pleased' },
+]
+
+// Picks an expression from the list, never the same one twice in a row.
+function pickPortrait(portraits, current) {
+  const options = portraits.filter((portrait) => portrait !== current)
+  return options[Math.floor(Math.random() * options.length)]
+}
 
 const initialMessages = [
   { speaker: 'Augustus', text: 'Rome is changing. Tell me, what would you know of my city?' },
@@ -17,11 +72,18 @@ function App() {
   const [chatLogOpen, setChatLogOpen] = useState(
     () => !window.matchMedia('(max-width: 700px)').matches,
   )
-  const [favour, setFavour] = useState(39)
+  const [favour, setFavour] = useState(STARTING_FAVOUR)
   const [messages, setMessages] = useState(initialMessages)
   const [reply, setReply] = useState('')
   const [speech, setSpeech] = useState(initialMessages[0].text)
   const [favourChange, setFavourChange] = useState(null)
+  const [portrait, setPortrait] = useState(neutralPortrait)
+
+  const exchanges = messages.filter((message) => message.speaker === 'You').length
+  const chapterProgress = Math.min(100, Math.round((exchanges / CHAPTER_LENGTH) * 100))
+  const rankIndex = favourRanks.findLastIndex((rank) => favour >= rank.min)
+  const currentRank = favourRanks[rankIndex]
+  const nextRank = favourRanks[rankIndex + 1]
 
   useEffect(() => {
     const mobileBreakpoint = window.matchMedia('(max-width: 700px)')
@@ -42,6 +104,7 @@ function App() {
 
     setFavour((current) => Math.min(100, Math.max(0, current + change)))
     setFavourChange(change)
+    setPortrait((current) => pickPortrait(change < 0 ? displeasedPortraits : pleasedPortraits, current))
     setMessages((current) => [
       ...current,
       { speaker: 'You', text },
@@ -64,6 +127,7 @@ function App() {
     setSpeech(response)
     setReply('')
     setFavourChange(null)
+    setPortrait(neutralPortrait)
   }
 
   return (
@@ -118,15 +182,15 @@ function App() {
             </button>
           </div>
 
-          <section className="progress-card" aria-label={`Progress: ${favour}% favour`}>
+          <section className="progress-card" aria-label={`Chapter progress: ${chapterProgress}%`}>
             <div className="progress-copy">
-              <span>Progress</span>
-              <strong>{favour}%</strong>
+              <span>Chapter progress</span>
+              <strong>{chapterProgress}%</strong>
             </div>
-            <progress className="progress-track" value={favour} max="100" aria-label="Favour">
-              {favour}%
+            <progress className="progress-track" value={chapterProgress} max="100" aria-label="Chapter progress">
+              {chapterProgress}%
             </progress>
-            <p>Favour with the people</p>
+            <p>{Math.min(exchanges, CHAPTER_LENGTH)} of {CHAPTER_LENGTH} exchanges</p>
           </section>
 
           {chaptersOpen && (
@@ -178,30 +242,47 @@ function App() {
             <span className="day-marker">ROMA · 27 BCE</span>
           </div>
 
-          <section className="scene-card" aria-label="The Roman Forum at dawn">
-            <div className="scene-sky" aria-hidden="true">
-              <span className="scene-sun" />
-              <span className="scene-hill scene-hill-back" />
-              <span className="scene-hill scene-hill-front" />
-              <svg className="temple-art" viewBox="0 0 500 190" role="img" aria-label="Illustration of a Roman temple">
-                <path d="M75 73 250 10l175 63H75Z" />
-                <path d="M95 77h310v13H95zM105 162h290v15H105zM85 178h330v12H85z" />
-                <path d="M119 94h22v65h-22zM178 94h22v65h-22zM239 94h22v65h-22zM300 94h22v65h-22zM359 94h22v65h-22z" />
-              </svg>
+          <div className="scene-row">
+            <section className="scene-card" aria-label="The Roman Forum at dawn">
+              <img className="scene-background" src={forumTemple} alt="" />
+              <img className="scene-portrait" src={portrait.src} alt={portrait.alt} />
               <span className="scene-label">THE ROMAN FORUM</span>
-            </div>
-          </section>
+            </section>
+
+            <aside className="favour-pillar" aria-label={`Favour: ${favour}%, rank ${currentRank.name}`}>
+              <strong className="favour-value">{favour}%</strong>
+              {/* Always rendered so the pillar keeps its height; hidden when there is no change. */}
+              <span
+                className={`favour-badge ${
+                  favourChange === null ? 'is-empty' : favourChange > 0 ? 'is-positive' : 'is-negative'
+                }`}
+                aria-hidden={favourChange === null}
+              >
+                {favourChange === null ? '0' : `${favourChange > 0 ? '+' : ''}${favourChange}`}
+              </span>
+              <FavourPillar favour={favour} enemyThreshold={ENEMY_THRESHOLD} />
+              <p className="eyebrow favour-label">FAVOUR</p>
+              <p className={`favour-rank${currentRank.name === 'Enemy' ? ' is-enemy' : ''}`}>{currentRank.name}</p>
+              {nextRank && <p className="favour-next">Next: {nextRank.name} at {nextRank.min}%</p>}
+            </aside>
+          </div>
 
           <section className="speech-card" aria-live="polite">
             <div className="speaker-seal" aria-hidden="true">A</div>
-            <div>
-              <p className="eyebrow">AUGUSTUS</p>
-              <p className="speech-text">{speech}</p>
-              {favourChange !== null && (
-                <p className={`favour-feedback ${favourChange > 0 ? 'is-positive' : 'is-negative'}`}>
-                  Favour {favourChange > 0 ? '+' : ''}{favourChange}%
+            <div className="speech-body">
+              <div className="speech-header">
+                <p className="eyebrow">AUGUSTUS</p>
+                {/* Always rendered so the layout doesn't shift; hidden when there is no change. */}
+                <p
+                  className={`favour-feedback ${
+                    favourChange === null ? 'is-empty' : favourChange > 0 ? 'is-positive' : 'is-negative'
+                  }`}
+                  aria-hidden={favourChange === null}
+                >
+                  Favour {favourChange === null ? '0' : `${favourChange > 0 ? '+' : ''}${favourChange}`}%
                 </p>
-              )}
+              </div>
+              <p className="speech-text">{speech}</p>
             </div>
           </section>
 
