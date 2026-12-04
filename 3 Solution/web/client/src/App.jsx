@@ -14,12 +14,17 @@ import augustusProud from './assets/augustus-proud.png'
 import augustusThoughtful from './assets/augustus-thoughtful.png'
 import augustusPleased from './assets/augustus-pleased.png'
 
+const API_BASE = 'http://localhost:3001'
+const CHAPTER_ID = 'chapter-1'
+const CHAT_ID = 'chat_1'
+const CACHE_KEY = `augustus_chat_${CHAPTER_ID}_${CHAT_ID}`
+
 const suggestedReplies = [
   { text: 'What is your greatest ambition?', change: 5 },
   { text: 'How do you keep the Senate in line?', change: -5 },
 ]
 
-// Number of player exchanges that make up one chapter.
+// Number of exchanges that make up one chapter.
 const CHAPTER_LENGTH = 10
 
 // Favour ranks shown under the favour pillar.
@@ -65,19 +70,53 @@ const initialMessages = [
   { speaker: 'Augustus', text: 'Rome is changing. Tell me, what would you know of my city?' },
 ]
 
+function readCachedChat() {
+  try {
+    const raw = localStorage.getItem(CACHE_KEY)
+    if (!raw) return null
+    return JSON.parse(raw)
+  } catch {
+    return null
+  }
+}
+
+function writeCachedChat(data) {
+  try {
+    localStorage.setItem(CACHE_KEY, JSON.stringify(data))
+  } catch {
+    // Ignore storage quota or privacy-mode errors
+  }
+}
+
 function App() {
+  const cached = readCachedChat()
+
   const [chaptersOpen, setChaptersOpen] = useState(
     () => !window.matchMedia('(max-width: 700px)').matches,
   )
   const [chatLogOpen, setChatLogOpen] = useState(
     () => !window.matchMedia('(max-width: 700px)').matches,
   )
-  const [favour, setFavour] = useState(STARTING_FAVOUR)
-  const [messages, setMessages] = useState(initialMessages)
+  const [favour, setFavour] = useState(() =>
+    typeof cached?.favour === 'number' ? cached.favour : STARTING_FAVOUR,
+  )
+  const [messages, setMessages] = useState(() =>
+    Array.isArray(cached?.messages) && cached.messages.length > 0
+      ? cached.messages
+      : initialMessages,
+  )
   const [reply, setReply] = useState('')
-  const [speech, setSpeech] = useState(initialMessages[0].text)
+  const [speech, setSpeech] = useState(() => {
+    if (Array.isArray(cached?.messages) && cached.messages.length > 0) {
+      const lastAugustus = [...cached.messages].reverse().find((m) => m.speaker === 'Augustus')
+      if (lastAugustus?.text) return lastAugustus.text
+    }
+    return initialMessages[0].text
+  })
+  const [source, setSource] = useState('')
   const [favourChange, setFavourChange] = useState(null)
   const [portrait, setPortrait] = useState(neutralPortrait)
+  const [sending, setSending] = useState(false)
 
   const exchanges = messages.filter((message) => message.speaker === 'You').length
   const chapterProgress = Math.min(100, Math.round((exchanges / CHAPTER_LENGTH) * 100))
@@ -96,38 +135,116 @@ function App() {
     return () => mobileBreakpoint.removeEventListener('change', updatePanels)
   }, [])
 
-  function chooseReply(text, change) {
-    const response =
-      change > 0
-        ? 'A worthy ambition. Rome must be made stronger, and its people must know it.'
-        : 'The Senate is an old institution. I prefer to guide it rather than break it.'
+  // Fetch saved chat from the backend on load if it exists.
+  useEffect(() => {
+    let ignore = false
 
-    setFavour((current) => Math.min(100, Math.max(0, current + change)))
-    setFavourChange(change)
-    setPortrait((current) => pickPortrait(change < 0 ? displeasedPortraits : pleasedPortraits, current))
-    setMessages((current) => [
-      ...current,
-      { speaker: 'You', text },
-      { speaker: 'Augustus', text: response },
-    ])
-    setSpeech(response)
+    async function loadChatFromServer() {
+      try {
+        const res = await fetch(`${API_BASE}/api/chats/${CHAPTER_ID}/${CHAT_ID}`)
+        if (!res.ok) return
+        const data = await res.json()
+        if (ignore) return
+
+        if (Array.isArray(data.messages) && data.messages.length > 0) {
+          setMessages(data.messages)
+          const lastAugustus = [...data.messages].reverse().find((m) => m.speaker === 'Augustus')
+          if (lastAugustus?.text) {
+            setSpeech(lastAugustus.text)
+            if (lastAugustus.source) setSource(lastAugustus.source)
+          }
+        }
+        if (typeof data.favour === 'number') {
+          setFavour(data.favour)
+        }
+        writeCachedChat({
+          favour: typeof data.favour === 'number' ? data.favour : STARTING_FAVOUR,
+          messages: Array.isArray(data.messages) ? data.messages : initialMessages,
+        })
+      } catch {
+        // Stay on cached or default state if server isn't reachable yet
+      }
+    }
+
+    loadChatFromServer()
+    return () => {
+      ignore = true
+    }
+  }, [])
+
+  async function submitMessage(text) {
+    if (!text || sending) return
+    setSending(true)
+
+    try {
+      const res = await fetch(`${API_BASE}/api/chat`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          chapterId: CHAPTER_ID,
+          chatId: CHAT_ID,
+          message: text,
+        }),
+      })
+
+      if (!res.ok) {
+        throw new Error(`Request failed with status ${res.status}`)
+      }
+
+      const data = await res.json()
+      const nextMessages = Array.isArray(data.chat?.messages)
+        ? data.chat.messages
+        : [
+            ...messages,
+            { speaker: 'You', text },
+            { speaker: 'Augustus', text: data.speech, source: data.source || '' },
+          ]
+      const nextFavour =
+        typeof data.favour === 'number'
+          ? data.favour
+          : typeof data.chat?.favour === 'number'
+            ? data.chat.favour
+            : favour
+      const delta = typeof data.favourChange === 'number' ? data.favourChange : 0
+
+      setMessages(nextMessages)
+      setSpeech(data.speech)
+      setSource(data.source || '')
+      setFavour(nextFavour)
+      setFavourChange(delta === 0 ? null : delta)
+
+      if (delta > 0) {
+        setPortrait((current) => pickPortrait(pleasedPortraits, current))
+      } else if (delta < 0) {
+        setPortrait((current) => pickPortrait(displeasedPortraits, current))
+      } else {
+        setPortrait(neutralPortrait)
+      }
+
+      writeCachedChat({
+        favour: nextFavour,
+        messages: nextMessages,
+      })
+    } catch {
+      const fallbackText = 'The courier from the Forum could not be reached. Check that the server is running.'
+      setSpeech(fallbackText)
+      setFavourChange(null)
+      setPortrait(neutralPortrait)
+    } finally {
+      setSending(false)
+    }
+  }
+
+  function chooseReply(text) {
+    submitMessage(text)
   }
 
   function sendCustomReply(event) {
     event.preventDefault()
     const text = reply.trim()
     if (!text) return
-
-    const response = 'An interesting question. In Rome, every answer carries a consequence.'
-    setMessages((current) => [
-      ...current,
-      { speaker: 'You', text },
-      { speaker: 'Augustus', text: response },
-    ])
-    setSpeech(response)
     setReply('')
-    setFavourChange(null)
-    setPortrait(neutralPortrait)
+    submitMessage(text)
   }
 
   return (
@@ -283,6 +400,7 @@ function App() {
                 </p>
               </div>
               <p className="speech-text">{speech}</p>
+              {source && <p className="speech-source">Source: {source}</p>}
             </div>
           </section>
 
@@ -296,12 +414,20 @@ function App() {
                 placeholder="Ask Augustus anything…"
                 value={reply}
                 onChange={(event) => setReply(event.target.value)}
+                disabled={sending}
               />
-              <button type="submit" disabled={!reply.trim()}>Send <span aria-hidden="true">↗</span></button>
+              <button type="submit" disabled={!reply.trim() || sending}>
+                Send <span aria-hidden="true">↗</span>
+              </button>
             </form>
             <div className="suggested-replies">
-              {suggestedReplies.map(({ text, change }, index) => (
-                <button key={text} type="button" onClick={() => chooseReply(text, change)}>
+              {suggestedReplies.map(({ text }, index) => (
+                <button
+                  key={text}
+                  type="button"
+                  disabled={sending}
+                  onClick={() => chooseReply(text)}
+                >
                   <span className="reply-key">{index + 1}</span>
                   {text}
                   <span className="reply-arrow" aria-hidden="true">↗</span>

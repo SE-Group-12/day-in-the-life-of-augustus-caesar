@@ -34,17 +34,17 @@ async function readJsonFile(filePath) {
 }
 
 // Create the start chat if there is no file saved yet
-function createDefaultChat(chatperId, chatId, dialogue) {
-    const openingLine =
-    dialogue?.openingLine || 'Rome is changing. Tell me, what would would know of my city?'
+function createDefaultChat(chapterId, chatId, dialogue) {
+  const openingLine =
+    dialogue?.openingLine || 'Rome is changing. Tell me, what would you know of my city?'
 
-    return {
-        chatId,
-        chatperId,
-        favour: 39,
-        updatedAt: new Date().toISOString(),
-        messages: [{ speaker: 'Augustus', text: openingLine }],
-    }
+  return {
+    chatId,
+    chapterId,
+    favour: 20,
+    updatedAt: new Date().toISOString(),
+    messages: [{ speaker: 'Augustus', text: openingLine }],
+  }
 }
 
 // Pick the reply Augustus uses and his favour change
@@ -111,65 +111,65 @@ app.get('/api/chats/:chapterId/:chatId', async (req, res) => {
 
 // Update the current chat with a new message
 app.post('/api/chat', async (req, res) => {
-    const { chapterId = 'chapter-1', chatId = 'chat-1', message } = req.body
+  const { chapterId = 'chapter-1', chatId = 'chat_1', message } = req.body
 
-    if (!isSafeId(chatperId) || !isSafeId(chatId)) {
-        return res.status(400).json({ error: 'Invalid chapterId or chatId'})
-    }
+  if (!isSafeId(chapterId) || !isSafeId(chatId)) {
+    return res.status(400).json({ error: 'Invalid chapterId or chatId' })
+  }
 
-    if (typeof message !== 'string' || !message.trim()) {
-        return res.status(400).json({ error: 'Message is required' })
-    }
+  if (typeof message !== 'string' || !message.trim()) {
+    return res.status(400).json({ error: 'Message is required' })
+  }
 
+  try {
+    let dialogue = null
     try {
-        let dialogue = null
-        try {
-            dialogue = await readJsonFile(getDialoguePath(chapterId))
-        } catch (err) {
-            if (err.code !== 'ENOENT') throw err
-        }
-
-        let chat
-        const chatFilePath = getChatFilePath(chapterId, chatId)
-        try{
-            chat = await readJsonFile(chatFilePath)
-        } catch (err) {
-            if (err.code === 'ENOENT') {
-                chat = createDefaultChat(chapterId, chatId, dialogue)
-            } else {
-                throw err
-            }
-        }
-
-        const cleanMessage = message.trim()
-        const { speech, favourChange } = resolveReply(dialogue, cleanMessage)
-        const nextFavour = Math.min(100, Math.max(0, (Number(chat.favour) || 0) + favourChange)) // Caps the favour at 100
-
-        const updatedChat = {
-            ...chat,
-            favour: nextFavour,
-            updatedAt: new Date().toISOString(),
-            message: [
-                ...chat.messages,
-                { speaker: 'You', text: cleanMessage },
-                {speaker: 'Augustus', text: speech },
-            ],
-        }
-
-        await fs.writeFile(chatFilePath, JSON.stringify(updatedChat, null, 2), 'utf8')
-
-        return res.json({
-            speech,
-            favour: nextFavour,
-            favourChange,
-            chat: updatedChat,
-        })
+      dialogue = await readJsonFile(getDialoguePath(chapterId))
     } catch (err) {
-        if (err.code === 'ENOENT') {
-            return res.status(400).json({ error: 'Chat folder or file does not exist yet' })
-        }
-        return res.status(500).json({ error: 'Failed to process chat message' })
+      if (err.code !== 'ENOENT') throw err
     }
+
+    let chat
+    const chatFilePath = getChatFilePath(chapterId, chatId)
+    try {
+      chat = await readJsonFile(chatFilePath)
+    } catch (err) {
+      if (err.code === 'ENOENT') {
+        chat = createDefaultChat(chapterId, chatId, dialogue)
+      } else {
+        throw err
+      }
+    }
+
+    const cleanMessage = message.trim()
+    const { speech, favourChange } = resolveReply(dialogue, cleanMessage)
+    const nextFavour = Math.min(100, Math.max(0, (Number(chat.favour) || 0) + favourChange))
+
+    const updatedChat = {
+      ...chat,
+      favour: nextFavour,
+      updatedAt: new Date().toISOString(),
+      messages: [
+        ...chat.messages,
+        { speaker: 'You', text: cleanMessage },
+        { speaker: 'Augustus', text: speech },
+      ],
+    }
+
+    // Auto-create data/chat-history/ folders if missing
+    await fs.mkdir(path.dirname(chatFilePath), { recursive: true })
+    await fs.writeFile(chatFilePath, JSON.stringify(updatedChat, null, 2), 'utf8')
+
+    return res.json({
+      speech,
+      favour: nextFavour,
+      favourChange,
+      chat: updatedChat,
+    })
+  } catch (err) {
+    console.error('POST /api/chat failed:', err)
+    return res.status(500).json({ error: 'Failed to process chat message' })
+  }
 })
 
 
