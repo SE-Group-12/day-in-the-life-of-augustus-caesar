@@ -1,0 +1,30 @@
+{
+  "chapterId": "chapter-1",
+  "title": "First Light",
+  "openingLine": "Rome is changing. Tell me, what would you know of my city?",
+  "suggestedReplies": [
+    {
+      "text": "What is your greatest ambition?",
+      "reply": "A worthy ambition. Rome must be made stronger, and its people must know it.",
+      "favourChange": 5
+    },
+    {
+      "text": "How do you keep the Senate in line?",
+      "reply": "The Senate is an old institution. I prefer to guide it rather than break it.",
+      "favourChange": -5
+    }
+  ],
+  "keywordRules": [
+    {
+      "keywords": ["senate", "senators"],
+      "reply": "They cling to the old Republic, yet they crave the peace I bring.",
+      "favourChange": -2
+    },
+    {
+      "keywords": ["rome", "people", "citizens"],
+      "reply": "I found Rome a city of bricks and intend to leave it a city of marble.",
+      "favourChange": 3
+    }
+  ],
+  "fallbackReply": "An interesting question. In Rome, every answer carries a consequence."
+}
