@@ -47,42 +47,84 @@ function createDefaultChat(chapterId, chatId, dialogue) {
   }
 }
 
+// Determine Augustus' mood based on his favour score
+function getMoodBand(favour) {
+  if (favour < 20) return 'low'
+  if (favour >= 50) return 'high'
+  return 'mid'
+}
+
+// Clean the user's text
+function tokenize(text) {
+  return text
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .split(/\s+/)
+    .filter(Boolean)
+}
+
 // Pick the reply Augustus uses and his favour change
-function resolveReply(dialogue, message) {
-    const normalized = message.trim().toLowerCase()
+function resolveReply(dialogue, message, currentFavour) {
+  const mood = getMoodBand(currentFavour)
+  const normalized = message.trim().toLowerCase()
+  const tokens = tokenize(message)
+  const topics = Array.isArray(dialogue?.topics) ? dialogue.topics : []
 
-    const suggestMatch = Array.isArray(dialogue?.suggestedReplies)
-        ? dialogue.suggestedReplies.find(
-            (item) => typeof item.text === 'string' && item.text.toLowerCase() === normalized,
-        ) : null
+  // Check if the player clicked a suggested reply mapped directly to a topicId
+  const suggestedMatch = Array.isArray(dialogue?.suggestedReplies)
+    ? dialogue.suggestedReplies.find(
+        (item) => typeof item.text === 'string' && item.text.toLowerCase() === normalized,
+      )
+    : null
 
-    if (suggestMatch) {
-        return {
-            speech: suggestMatch.reply,
-            favour: Number(suggestMatch.favourChange) || 0,
+  let chosenTopic = null
+
+  if (suggestedMatch?.topicId) {
+    chosenTopic = topics.find((t) => t.id === suggestedMatch.topicId) || null
+  }
+
+  // Score every topic using weighted keywords
+  if (!chosenTopic) {
+    let bestScore = 0
+
+    for (const topic of topics) {
+      let score = 0
+      const keywords = Array.isArray(topic.keywords) ? topic.keywords : []
+
+      for (const entry of keywords) {
+        const kw = entry.word.toLowerCase()
+        const weight = Number(entry.weight) || 1
+
+        // Match exact token or multi-word phrase
+        if (kw.includes(' ') ? normalized.includes(kw) : tokens.includes(kw)) {
+          score += weight
         }
+      }
+
+      const minRequired = Number(topic.minScore) || 1
+      if (score >= minRequired && score > bestScore) {
+        bestScore = score
+        chosenTopic = topic
+      }
+    }
+  }
+
+  // Pick the mood appropriate response
+  const responsePool = chosenTopic?.responses || dialogue?.fallbacks || {}
+  const selected = responsePool[mood] ||
+    responsePool.mid || {
+      reply: 'An interesting question. In Rome, every answer carries a consequence.',
+      favourChange: 0,
+      source: 'Roman Historical Records',
     }
 
-    const keywordRules = Array.isArray(dialogue?.keywordRules) ? dialogue.keywordRules : []
-    for (const rule of keywordRules) {
-        const keywords = Array.isArray(rule.keywords) ? rule.keywords : []
-        const matched = keywords.some(
-        (word) => typeof word === 'string' && normalized.includes(word.toLowerCase()),
-        )
-        if (matched) {
-        return {
-            speech: rule.reply,
-            favourChange: Number(rule.favourChange) || 0,
-        }
-        }
-    }
-
-    return {
-        speech:
-        dialogue?.fallbackReply ||
-        'An interesting question. In Rome, every answer carries a consequence.',
-        favourChange: 0,
-    }
+  return {
+    topicId: chosenTopic?.id || 'fallback',
+    mood,
+    speech: selected.reply,
+    favourChange: Number(selected.favourChange) || 0,
+    source: selected.source || '',
+  }
 }
 
 // Simple Endpoint to check if the api is working

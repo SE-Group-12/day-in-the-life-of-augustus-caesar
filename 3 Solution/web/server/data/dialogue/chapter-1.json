@@ -5,26 +5,147 @@
   "suggestedReplies": [
     {
       "text": "What is your greatest ambition?",
-      "reply": "A worthy ambition. Rome must be made stronger, and its people must know it.",
-      "favourChange": 5
+      "topicId": "ambition"
     },
     {
       "text": "How do you keep the Senate in line?",
-      "reply": "The Senate is an old institution. I prefer to guide it rather than break it.",
-      "favourChange": -5
+      "topicId": "senate"
     }
   ],
-  "keywordRules": [
+  "topics": [
     {
-      "keywords": ["senate", "senators"],
-      "reply": "They cling to the old Republic, yet they crave the peace I bring.",
-      "favourChange": -2
+      "id": "ambition",
+      "minScore": 2,
+      "keywords": [
+        { "word": "ambition", "weight": 3 },
+        { "word": "legacy", "weight": 3 },
+        { "word": "goal", "weight": 2 },
+        { "word": "marble", "weight": 2 },
+        { "word": "future", "weight": 1 },
+        { "word": "empire", "weight": 1 }
+      ],
+      "responses": {
+        "low": {
+          "reply": "You question my motives as my enemies do. My only aim was to rescue the Republic from civil war.",
+          "favourChange": 4,
+          "source": "Res Gestae Divi Augusti, 1"
+        },
+        "mid": {
+          "reply": "A worthy ambition. Rome must be made stronger, and its people must know peace after decades of bloodshed.",
+          "favourChange": 5,
+          "source": "Res Gestae Divi Augusti, 13 (Pax Augusta)"
+        },
+        "high": {
+          "reply": "To you, friend, I will speak plainly: I found Rome a city of bricks, and I intend to leave it a city of marble.",
+          "favourChange": 6,
+          "source": "Suetonius, Life of Augustus, 28"
+        }
+      }
     },
     {
-      "keywords": ["rome", "people", "citizens"],
-      "reply": "I found Rome a city of bricks and intend to leave it a city of marble.",
-      "favourChange": 3
+      "id": "senate",
+      "minScore": 2,
+      "keywords": [
+        { "word": "senate", "weight": 3 },
+        { "word": "senators", "weight": 3 },
+        { "word": "republic", "weight": 2 },
+        { "word": "control", "weight": 2 },
+        { "word": "power", "weight": 1 },
+        { "word": "law", "weight": 1 }
+      ],
+      "responses": {
+        "low": {
+          "reply": "Mind your tone. I restored the Republic to the Senate's hands—I rule by authority, not tyranny.",
+          "favourChange": -6,
+          "source": "Res Gestae Divi Augusti, 34"
+        },
+        "mid": {
+          "reply": "The Senate is an old institution. I prefer to guide it with patience rather than break it.",
+          "favourChange": -4,
+          "source": "Cassius Dio, Roman History, 53.16"
+        },
+        "high": {
+          "reply": "Let them keep their titles and purple stripes. So long as the legions and the grain supply answer to me, Rome stays steady.",
+          "favourChange": 2,
+          "source": "Tacitus, Annals, 1.2"
+        }
+      }
+    },
+    {
+      "id": "people",
+      "minScore": 2,
+      "keywords": [
+        { "word": "people", "weight": 3 },
+        { "word": "citizens", "weight": 3 },
+        { "word": "plebeians", "weight": 3 },
+        { "word": "grain", "weight": 2 },
+        { "word": "bread", "weight": 2 },
+        { "word": "games", "weight": 2 },
+        { "word": "rome", "weight": 1 }
+      ],
+      "responses": {
+        "low": {
+          "reply": "You speak as though the crowd is hungry. I have fed hundreds of thousands out of my own purse.",
+          "favourChange": 2,
+          "source": "Res Gestae Divi Augusti, 15"
+        },
+        "mid": {
+          "reply": "A contented citizenry is the bedrock of peace. Free grain and grand spectacles keep the streets calm.",
+          "favourChange": 4,
+          "source": "Suetonius, Life of Augustus, 40–43"
+        },
+        "high": {
+          "reply": "They call me Pater Patriae—Father of the Fatherland. Their loyalty is worth more than every senator's vote.",
+          "favourChange": 5,
+          "source": "Res Gestae Divi Augusti, 35"
+        }
+      }
+    },
+    {
+      "id": "caesar",
+      "minScore": 2,
+      "keywords": [
+        { "word": "caesar", "weight": 3 },
+        { "word": "julius", "weight": 3 },
+        { "word": "father", "weight": 2 },
+        { "word": "assassination", "weight": 2 },
+        { "word": "ides", "weight": 2 },
+        { "word": "brutus", "weight": 2 }
+      ],
+      "responses": {
+        "low": {
+          "reply": "Do not invoke my adoptive father lightly. I avenged his murder at Philippi when others fled.",
+          "favourChange": -3,
+          "source": "Res Gestae Divi Augusti, 2"
+        },
+        "mid": {
+          "reply": "Julius Caesar showed mercy to his enemies, and it cost him his life. I have learned from his fate.",
+          "favourChange": 3,
+          "source": "Suetonius, Life of Augustus, 10–13"
+        },
+        "high": {
+          "reply": "He was a comet in the Roman sky. By deifying him, I secured both his memory and my right to lead.",
+          "favourChange": 4,
+          "source": "Pliny the Elder, Natural History, 2.93"
+        }
+      }
     }
   ],
-  "fallbackReply": "An interesting question. In Rome, every answer carries a consequence."
+  "fallbacks": {
+    "low": {
+      "reply": "Speak plainly, or waste no more of the Princeps' time.",
+      "favourChange": -2,
+      "source": "Suetonius, Life of Augustus, 51"
+    },
+    "mid": {
+      "reply": "An interesting question. In Rome, every answer carries a consequence—ask me of the Senate, the people, or my ambition.",
+      "favourChange": 0,
+      "source": "Cassius Dio, Roman History, 53.11"
+    },
+    "high": {
+      "reply": "Even when your words stray from statecraft, I value your candour. What else weighs on your mind?",
+      "favourChange": 1,
+      "source": "Suetonius, Life of Augustus, 53"
+    }
+  }
 }
