@@ -1,15 +1,102 @@
 {
   "chapterId": "chapter-1",
   "title": "First Light",
-  "openingLine": "Rome is changing. Tell me, what would you know of my city?",
+  "openingLine": "Salve, stranger. I am Augustus, Princeps of Rome. What would you know of my city?",
   "suggestedReplies": [
     {
-      "text": "What is your greatest ambition?",
-      "topicId": "ambition"
+      "text": "Why are you called Augustus?",
+      "topicId": "q-name",
+      "tone": "raise"
     },
     {
-      "text": "How do you keep the Senate in line?",
-      "topicId": "senate"
+      "text": "Was Julius Caesar your father?",
+      "topicId": "q-adoption",
+      "tone": "raise"
+    },
+    {
+      "text": "What became of Caesar's murderers?",
+      "topicId": "q-philippi",
+      "tone": "raise"
+    },
+    {
+      "text": "What are you most proud of?",
+      "topicId": "q-proud",
+      "tone": "raise"
+    },
+    {
+      "text": "How did you rebuild Rome?",
+      "topicId": "q-rebuild",
+      "tone": "raise"
+    },
+    {
+      "text": "Tell me about the peace you brought.",
+      "topicId": "q-peace",
+      "tone": "raise"
+    },
+    {
+      "text": "What does \"princeps\" mean?",
+      "topicId": "q-princeps",
+      "tone": "raise"
+    },
+    {
+      "text": "How did you win the Senate's support?",
+      "topicId": "q-senate-support",
+      "tone": "raise"
+    },
+    {
+      "text": "How did you take power so young?",
+      "topicId": "q-young",
+      "tone": "raise"
+    },
+    {
+      "text": "What is a day in your life like?",
+      "topicId": "q-daily-life",
+      "tone": "raise"
+    },
+    {
+      "text": "So you're a king in all but name?",
+      "topicId": "q-king",
+      "tone": "lower"
+    },
+    {
+      "text": "Didn't Agrippa win your battles for you?",
+      "topicId": "q-agrippa",
+      "tone": "lower"
+    },
+    {
+      "text": "Wasn't Mark Antony the better soldier?",
+      "topicId": "q-antony",
+      "tone": "lower"
+    },
+    {
+      "text": "Haven't you just been trading on Caesar's name?",
+      "topicId": "q-caesars-name",
+      "tone": "lower"
+    },
+    {
+      "text": "What happened to your legions in Germany?",
+      "topicId": "q-varus",
+      "tone": "lower"
+    },
+    {
+      "text": "You're shorter than your statues suggest.",
+      "topicId": "q-statues",
+      "tone": "lower"
+    },
+    {
+      "text": "Why did you banish your own daughter?",
+      "topicId": "q-julia",
+      "tone": "lower"
+    },
+    {
+      "text": "Isn't Rome still full of slums and fires?",
+      "topicId": "q-slums",
+      "tone": "lower"
+    },
+    {
+      "text": "Weren't you always sick?",
+      "topicId": "q-health",
+      "tone": "lower"
     }
   ],
   "topics": [
@@ -129,6 +216,400 @@
           "source": "Pliny the Elder, Natural History, 2.93"
         }
       }
+    },
+    {
+      "id": "q-name",
+      "minScore": 2,
+      "hint": "the name Augustus",
+      "keywords": [
+        { "word": "octavius", "weight": 3 },
+        { "word": "octavian", "weight": 3 },
+        { "word": "revered", "weight": 3 },
+        { "word": "name", "weight": 2 },
+        { "word": "named", "weight": 2 },
+        { "word": "called", "weight": 2 },
+        { "word": "augustus", "weight": 1 },
+        { "word": "title", "weight": 1 }
+      ],
+      "responses": {
+        "mid": {
+          "reply": "I was born Gaius Octavius. The Senate named me Augustus, \"the revered one\", in honour of my service to Rome. A name earned, not inherited.",
+          "favourChange": 5
+        }
+      }
+    },
+    {
+      "id": "q-adoption",
+      "minScore": 3,
+      "hint": "my adoption by Caesar",
+      "keywords": [
+        { "word": "adopted", "weight": 3 },
+        { "word": "adopt", "weight": 3 },
+        { "word": "adoption", "weight": 3 },
+        { "word": "uncle", "weight": 3 },
+        { "word": "great uncle", "weight": 3 },
+        { "word": "heir", "weight": 3 },
+        { "word": "inherit", "weight": 2 },
+        { "word": "will", "weight": 1 },
+        { "word": "father", "weight": 1 }
+      ],
+      "responses": {
+        "mid": {
+          "reply": "My great-uncle, in truth. He adopted me in his will, and with his name I inherited his enemies and his destiny.",
+          "favourChange": 5
+        }
+      }
+    },
+    {
+      "id": "q-philippi",
+      "minScore": 3,
+      "hint": "Philippi",
+      "keywords": [
+        { "word": "philippi", "weight": 3 },
+        { "word": "murderers", "weight": 3 },
+        { "word": "assassins", "weight": 3 },
+        { "word": "killers", "weight": 3 },
+        { "word": "cassius", "weight": 3 },
+        { "word": "brutus", "weight": 3 },
+        { "word": "avenge", "weight": 2 },
+        { "word": "avenged", "weight": 2 },
+        { "word": "revenge", "weight": 2 }
+      ],
+      "responses": {
+        "mid": {
+          "reply": "I hunted them down. At Philippi, Brutus and Cassius fell, and Caesar was avenged.",
+          "favourChange": 5
+        }
+      }
+    },
+    {
+      "id": "q-proud",
+      "minScore": 3,
+      "hint": "Actium and the civil wars",
+      "keywords": [
+        { "word": "proud", "weight": 3 },
+        { "word": "pride", "weight": 3 },
+        { "word": "achievement", "weight": 3 },
+        { "word": "actium", "weight": 3 },
+        { "word": "civil war", "weight": 3 },
+        { "word": "civil wars", "weight": 3 },
+        { "word": "accomplish", "weight": 2 },
+        { "word": "greatest", "weight": 1 }
+      ],
+      "responses": {
+        "mid": {
+          "reply": "Ending the civil wars. After my victory at Actium, Rome no longer bled by its own hand.",
+          "favourChange": 5
+        }
+      }
+    },
+    {
+      "id": "q-rebuild",
+      "minScore": 3,
+      "hint": "how I rebuilt Rome",
+      "keywords": [
+        { "word": "rebuild", "weight": 3 },
+        { "word": "rebuilt", "weight": 3 },
+        { "word": "temples", "weight": 3 },
+        { "word": "temple", "weight": 2 },
+        { "word": "brick", "weight": 3 },
+        { "word": "buildings", "weight": 2 },
+        { "word": "build", "weight": 2 },
+        { "word": "built", "weight": 2 },
+        { "word": "marble", "weight": 1 },
+        { "word": "city", "weight": 1 }
+      ],
+      "responses": {
+        "mid": {
+          "reply": "I found Rome a city of brick and left it a city of marble. In a single year I restored eighty-two temples.",
+          "favourChange": 5
+        }
+      }
+    },
+    {
+      "id": "q-peace",
+      "minScore": 3,
+      "hint": "the peace I brought",
+      "keywords": [
+        { "word": "peace", "weight": 3 },
+        { "word": "janus", "weight": 3 },
+        { "word": "pax", "weight": 3 },
+        { "word": "peaceful", "weight": 3 },
+        { "word": "war", "weight": 1 },
+        { "word": "wars", "weight": 1 }
+      ],
+      "responses": {
+        "mid": {
+          "reply": "Three times in my rule, the doors of Janus's temple were closed, a sign that Rome was at peace. Before me, it had happened only twice.",
+          "favourChange": 5
+        }
+      }
+    },
+    {
+      "id": "q-princeps",
+      "minScore": 3,
+      "hint": "the title of princeps",
+      "keywords": [
+        { "word": "princeps", "weight": 3 },
+        { "word": "first citizen", "weight": 3 },
+        { "word": "citizen", "weight": 1 },
+        { "word": "mean", "weight": 1 },
+        { "word": "meaning", "weight": 1 }
+      ],
+      "responses": {
+        "mid": {
+          "reply": "\"First citizen.\" Not king, not dictator. Simply the first among equals.",
+          "favourChange": 5
+        }
+      }
+    },
+    {
+      "id": "q-senate-support",
+      "minScore": 4,
+      "hint": "how I won the Senate",
+      "keywords": [
+        { "word": "support", "weight": 3 },
+        { "word": "gratitude", "weight": 2 },
+        { "word": "trust", "weight": 2 },
+        { "word": "trusted", "weight": 2 },
+        { "word": "win", "weight": 1 },
+        { "word": "won", "weight": 1 },
+        { "word": "senate", "weight": 1 }
+      ],
+      "responses": {
+        "mid": {
+          "reply": "I returned the Republic to the Senate and people of Rome. In gratitude, they trusted me to protect it.",
+          "favourChange": 5
+        }
+      }
+    },
+    {
+      "id": "q-king",
+      "minScore": 3,
+      "keywords": [
+        { "word": "king", "weight": 3 },
+        { "word": "kings", "weight": 3 },
+        { "word": "monarch", "weight": 3 },
+        { "word": "tyrant", "weight": 3 },
+        { "word": "dictator", "weight": 2 },
+        { "word": "emperor", "weight": 2 },
+        { "word": "crown", "weight": 2 }
+      ],
+      "responses": {
+        "mid": {
+          "reply": "Choose your words carefully. Rome drove out its kings long ago. I am princeps, nothing more.",
+          "favourChange": -5
+        }
+      }
+    },
+    {
+      "id": "q-agrippa",
+      "minScore": 3,
+      "keywords": [
+        { "word": "agrippa", "weight": 3 },
+        { "word": "general", "weight": 1 },
+        { "word": "fleet", "weight": 2 },
+        { "word": "battles", "weight": 1 }
+      ],
+      "responses": {
+        "mid": {
+          "reply": "Agrippa commanded my fleet, yes. But he fought for my cause, and it is my name Rome remembers.",
+          "favourChange": -5
+        }
+      }
+    },
+    {
+      "id": "q-antony",
+      "minScore": 3,
+      "keywords": [
+        { "word": "antony", "weight": 3 },
+        { "word": "mark antony", "weight": 3 },
+        { "word": "cleopatra", "weight": 3 },
+        { "word": "egypt", "weight": 2 },
+        { "word": "rival", "weight": 2 }
+      ],
+      "responses": {
+        "mid": {
+          "reply": "Antony was brave in battle and foolish in all else. He chose Cleopatra over Rome and lost both.",
+          "favourChange": -5
+        }
+      }
+    },
+    {
+      "id": "q-caesars-name",
+      "minScore": 4,
+      "keywords": [
+        { "word": "trading", "weight": 3 },
+        { "word": "riding", "weight": 3 },
+        { "word": "coattails", "weight": 3 },
+        { "word": "famous name", "weight": 3 },
+        { "word": "name", "weight": 1 },
+        { "word": "caesar", "weight": 1 },
+        { "word": "only", "weight": 1 }
+      ],
+      "responses": {
+        "mid": {
+          "reply": "A name opens doors. It does not win wars or rule an empire. That, I did myself.",
+          "favourChange": -5
+        }
+      }
+    },
+    {
+      "id": "q-varus",
+      "minScore": 3,
+      "keywords": [
+        { "word": "varus", "weight": 3 },
+        { "word": "germany", "weight": 3 },
+        { "word": "germania", "weight": 3 },
+        { "word": "teutoburg", "weight": 3 },
+        { "word": "lost legions", "weight": 3 },
+        { "word": "legions", "weight": 2 },
+        { "word": "defeat", "weight": 2 }
+      ],
+      "responses": {
+        "mid": {
+          "reply": "Three legions, lost in the forests of Germania… Varus, give me back my legions! We will not speak of it again.",
+          "favourChange": -5
+        }
+      }
+    },
+    {
+      "id": "q-statues",
+      "minScore": 3,
+      "keywords": [
+        { "word": "short", "weight": 3 },
+        { "word": "shorter", "weight": 3 },
+        { "word": "height", "weight": 3 },
+        { "word": "tall", "weight": 3 },
+        { "word": "statues", "weight": 3 },
+        { "word": "statue", "weight": 3 },
+        { "word": "appearance", "weight": 2 }
+      ],
+      "responses": {
+        "mid": {
+          "reply": "My statues show the Augustus Rome needs to see. Remember who you are speaking to.",
+          "favourChange": -5
+        }
+      }
+    },
+    {
+      "id": "q-julia",
+      "minScore": 3,
+      "keywords": [
+        { "word": "julia", "weight": 3 },
+        { "word": "daughter", "weight": 3 },
+        { "word": "banish", "weight": 3 },
+        { "word": "banished", "weight": 3 },
+        { "word": "exile", "weight": 3 },
+        { "word": "exiled", "weight": 3 },
+        { "word": "family", "weight": 1 }
+      ],
+      "responses": {
+        "mid": {
+          "reply": "Julia shamed our family and broke the very laws I made for Rome. A father's grief is not your concern.",
+          "favourChange": -5
+        }
+      }
+    },
+    {
+      "id": "q-young",
+      "minScore": 3,
+      "hint": "how I rose to power",
+      "keywords": [
+        { "word": "young", "weight": 3 },
+        { "word": "nineteen", "weight": 3 },
+        { "word": "age", "weight": 2 },
+        { "word": "old", "weight": 1 },
+        { "word": "teenager", "weight": 3 },
+        { "word": "boy", "weight": 2 },
+        { "word": "veterans", "weight": 3 },
+        { "word": "army", "weight": 1 },
+        { "word": "rise to power", "weight": 3 },
+        { "word": "take power", "weight": 3 },
+        { "word": "took power", "weight": 3 },
+        { "word": "seized power", "weight": 3 },
+        { "word": "came to power", "weight": 3 },
+        { "word": "how old", "weight": 3 },
+        { "word": "power", "weight": 1 }
+      ],
+      "responses": {
+        "mid": {
+          "reply": "I was nineteen when Caesar died. Older men thought me a boy to be used, so I raised an army of his veterans at my own expense and proved them wrong.",
+          "favourChange": 5
+        }
+      }
+    },
+    {
+      "id": "q-daily-life",
+      "minScore": 3,
+      "hint": "a day in my life",
+      "keywords": [
+        { "word": "day in your life", "weight": 3 },
+        { "word": "daily", "weight": 3 },
+        { "word": "routine", "weight": 3 },
+        { "word": "day", "weight": 2 },
+        { "word": "palatine", "weight": 3 },
+        { "word": "house", "weight": 2 },
+        { "word": "home", "weight": 2 },
+        { "word": "meals", "weight": 3 },
+        { "word": "eat", "weight": 3 },
+        { "word": "food", "weight": 3 },
+        { "word": "breakfast", "weight": 3 },
+        { "word": "dinner", "weight": 3 },
+        { "word": "cheese", "weight": 3 },
+        { "word": "figs", "weight": 3 },
+        { "word": "wake", "weight": 2 },
+        { "word": "morning", "weight": 2 }
+      ],
+      "responses": {
+        "mid": {
+          "reply": "I rise early and receive visitors at dawn. My house on the Palatine is modest, and my meals simple: bread, cheese, a few figs.",
+          "favourChange": 5
+        }
+      }
+    },
+    {
+      "id": "q-slums",
+      "minScore": 3,
+      "keywords": [
+        { "word": "slums", "weight": 3 },
+        { "word": "slum", "weight": 3 },
+        { "word": "fires", "weight": 3 },
+        { "word": "fire", "weight": 3 },
+        { "word": "poor", "weight": 3 },
+        { "word": "poverty", "weight": 3 },
+        { "word": "dirty", "weight": 3 },
+        { "word": "crime", "weight": 2 },
+        { "word": "crowded", "weight": 2 },
+        { "word": "filth", "weight": 3 }
+      ],
+      "responses": {
+        "mid": {
+          "reply": "No city so vast is without its poor quarters. But walk through my forum and then tell me Rome has not been reborn.",
+          "favourChange": -5
+        }
+      }
+    },
+    {
+      "id": "q-health",
+      "minScore": 3,
+      "keywords": [
+        { "word": "sick", "weight": 3 },
+        { "word": "sickly", "weight": 3 },
+        { "word": "ill", "weight": 3 },
+        { "word": "illness", "weight": 3 },
+        { "word": "health", "weight": 3 },
+        { "word": "disease", "weight": 3 },
+        { "word": "weak", "weight": 2 },
+        { "word": "frail", "weight": 3 },
+        { "word": "doctor", "weight": 2 }
+      ],
+      "responses": {
+        "mid": {
+          "reply": "The gods have tested my health many times. Yet here I stand, and many of my enemies do not.",
+          "favourChange": -5
+        }
+      }
     }
   ],
   "fallbacks": {
@@ -138,7 +619,7 @@
       "source": "Suetonius, Life of Augustus, 51"
     },
     "mid": {
-      "reply": "An interesting question. In Rome, every answer carries a consequence—ask me of the Senate, the people, or my ambition.",
+      "reply": "An interesting question. In Rome, every answer carries a consequence.",
       "favourChange": 0,
       "source": "Cassius Dio, Roman History, 53.11"
     },

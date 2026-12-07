@@ -488,3 +488,131 @@ body,
     height: auto;
   }
 }
+
+/* Restart button in the top bar */
+.topbar-end {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.panel-toggle:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Shown in place of the reply box once a chapter's questions are done */
+.chapter-complete {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+}
+
+.chapter-complete p {
+  margin: 0;
+}
+
+.chapter-continue {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 20px;
+  border-radius: 999px;
+  border: 1px solid #b8860b;
+  background: var(--gold-gradient);
+  color: #1c1917;
+  font-family: Georgia, serif;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* Chapter transition: fade to a title card, hold, then fade back to the new chapter.
+   The 3.4s length must match TRANSITION_LENGTH in App.jsx. */
+.chapter-transition {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at center, #2a2418 0%, #0f0d09 75%);
+  animation: chapter-transition-fade 3.4s ease-in-out forwards;
+}
+
+.chapter-transition-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+  color: #f3e7d3;
+  animation: chapter-transition-rise 3.4s ease-out forwards;
+}
+
+.chapter-transition-card p,
+.chapter-transition-card h2 {
+  margin: 0;
+}
+
+.chapter-transition-eyebrow {
+  font-size: 0.85rem;
+  letter-spacing: 0.4em;
+  color: #d4a64a;
+}
+
+.chapter-transition-title {
+  font-family: Georgia, serif;
+  font-size: clamp(2rem, 6vw, 3.5rem);
+  font-weight: 400;
+}
+
+.chapter-transition-rule {
+  display: block;
+  width: 120px;
+  height: 2px;
+  background: var(--gold-gradient);
+}
+
+.chapter-transition-tagline {
+  font-family: Georgia, serif;
+  font-style: italic;
+  color: #cbbd9f;
+}
+
+@keyframes chapter-transition-fade {
+  0% { opacity: 0; }
+  25% { opacity: 1; }
+  75% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+@keyframes chapter-transition-rise {
+  0%, 15% { opacity: 0; transform: translateY(12px); }
+  35% { opacity: 1; transform: translateY(0); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+/* New chapter background fades in as the title card clears */
+.scene-background {
+  animation: scene-fade-in 1.2s ease-out;
+}
+
+@keyframes scene-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chapter-transition,
+  .chapter-transition-card,
+  .scene-background {
+    animation-duration: 0.01s;
+  }
+
+  /* The card is invisible straight away, so don't let it block clicks while it waits to be removed */
+  .chapter-transition {
+    pointer-events: none;
+  }
+}

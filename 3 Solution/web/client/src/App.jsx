@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import './App.css'
 import FavourPillar from './FavourPillar'
 import forumTemple from './assets/forum-temple.png'
+import forumTempleDay from './assets/forum-temple-day.png'
 import augustusPortrait from './assets/augustus-portrait.png'
 import augustusAngry from './assets/augustus-angry.png'
 import augustusStern from './assets/augustus-stern.png'
@@ -15,16 +16,24 @@ import augustusThoughtful from './assets/augustus-thoughtful.png'
 import augustusPleased from './assets/augustus-pleased.png'
 
 const API_BASE = 'http://localhost:3001'
-const CHAPTER_ID = 'chapter-1'
 const CHAT_ID = 'chat_1'
-const CACHE_KEY = `augustus_chat_${CHAPTER_ID}_${CHAT_ID}`
+const PROGRESS_KEY = 'augustus_progress'
 
-const suggestedReplies = [
-  { text: 'What is your greatest ambition?', change: 5 },
-  { text: 'How do you keep the Senate in line?', change: -5 },
+// The story's chapters, in order. Each one's dialogue lives in server/data/dialogue/<id>.json.
+const chapters = [
+  { id: 'chapter-1', numeral: 'I', title: 'First Light', tagline: 'The city awakens', background: forumTemple },
+  { id: 'chapter-2', numeral: 'II', title: 'The Senate', tagline: 'Among the senators', background: forumTempleDay },
+  // Chapters III and IV reuse the daytime scene until they have their own
+  { id: 'chapter-3', numeral: 'III', title: 'Bread and circuses', tagline: 'The games of the people', background: forumTempleDay },
+  { id: 'chapter-4', numeral: 'IV', title: 'Legacy', tagline: 'What Rome remembers', background: forumTempleDay },
 ]
 
-// Number of exchanges that make up one chapter.
+// Chapter transition timing (ms): the screen fades to the title card, the chapter swaps
+// underneath while it's covered, then the card fades away. Must match the CSS animation length.
+const TRANSITION_SWAP_AT = 1100
+const TRANSITION_LENGTH = 3400
+
+// Number of questions that complete a chapter. Players don't need to ask every suggested question.
 const CHAPTER_LENGTH = 10
 
 // Favour ranks shown under the favour pillar.
@@ -66,30 +75,56 @@ function pickPortrait(portraits, current) {
   return options[Math.floor(Math.random() * options.length)]
 }
 
+// A small, stable hash so the suggested questions look shuffled but don't change between re-renders.
+function hashString(text) {
+  let hash = 0
+  for (const char of text) hash = (hash * 31 + char.charCodeAt(0)) | 0
+  return hash >>> 0
+}
+
 const initialMessages = [
-  { speaker: 'Augustus', text: 'Rome is changing. Tell me, what would you know of my city?' },
+  { speaker: 'Augustus', text: 'Salve, stranger. I am Augustus, Princeps of Rome. What would you know of my city?' },
 ]
 
-function readCachedChat() {
+function cacheKey(chapterId) {
+  return `augustus_chat_${chapterId}_${CHAT_ID}`
+}
+
+function readStored(key) {
   try {
-    const raw = localStorage.getItem(CACHE_KEY)
-    if (!raw) return null
-    return JSON.parse(raw)
+    const raw = localStorage.getItem(key)
+    return raw ? JSON.parse(raw) : null
   } catch {
     return null
   }
 }
 
-function writeCachedChat(data) {
+function writeStored(key, data) {
   try {
-    localStorage.setItem(CACHE_KEY, JSON.stringify(data))
+    localStorage.setItem(key, JSON.stringify(data))
   } catch {
     // Ignore storage quota or privacy-mode errors
   }
 }
 
+const readCachedChat = (chapterId) => readStored(cacheKey(chapterId))
+const writeCachedChat = (chapterId, data) => writeStored(cacheKey(chapterId), data)
+
+// Which chapter the player is on, and the favour they carried into it.
+function readProgress() {
+  const progress = readStored(PROGRESS_KEY)
+  const chapterIndex = Number.isInteger(progress?.chapterIndex) ? progress.chapterIndex : 0
+  return {
+    chapterIndex: Math.min(Math.max(chapterIndex, 0), chapters.length - 1),
+    favour: typeof progress?.favour === 'number' ? progress.favour : STARTING_FAVOUR,
+  }
+}
+
 function App() {
-  const cached = readCachedChat()
+  const [chapterIndex, setChapterIndex] = useState(() => readProgress().chapterIndex)
+  const chapter = chapters[chapterIndex]
+  const nextChapter = chapters[chapterIndex + 1]
+  const cached = readCachedChat(chapter.id)
 
   const [chaptersOpen, setChaptersOpen] = useState(
     () => !window.matchMedia('(max-width: 700px)').matches,
@@ -98,7 +133,7 @@ function App() {
     () => !window.matchMedia('(max-width: 700px)').matches,
   )
   const [favour, setFavour] = useState(() =>
-    typeof cached?.favour === 'number' ? cached.favour : STARTING_FAVOUR,
+    typeof cached?.favour === 'number' ? cached.favour : readProgress().favour,
   )
   const [messages, setMessages] = useState(() =>
     Array.isArray(cached?.messages) && cached.messages.length > 0
@@ -113,16 +148,36 @@ function App() {
     }
     return initialMessages[0].text
   })
-  const [source, setSource] = useState('')
   const [favourChange, setFavourChange] = useState(null)
   const [portrait, setPortrait] = useState(neutralPortrait)
   const [sending, setSending] = useState(false)
+  // Scripted questions from the server's dialogue file: { text, tone: 'raise' | 'lower', topicId }
+  const [suggestions, setSuggestions] = useState([])
+  // The chapter shown on the title card while moving between chapters, or null
+  const [transition, setTransition] = useState(null)
+  const transitionTimers = useRef([])
 
   const exchanges = messages.filter((message) => message.speaker === 'You').length
   const chapterProgress = Math.min(100, Math.round((exchanges / CHAPTER_LENGTH) * 100))
+  const chapterComplete = exchanges >= CHAPTER_LENGTH
   const rankIndex = favourRanks.findLastIndex((rank) => favour >= rank.min)
   const currentRank = favourRanks[rankIndex]
   const nextRank = favourRanks[rankIndex + 1]
+
+  // Offer one unasked question from each pool, picked afresh every turn so the conversation doesn't
+  // follow a fixed order. A question counts as asked if its topic came up, clicked or typed.
+  const playerMessages = messages.filter((message) => message.speaker === 'You')
+  const askedTopicIds = new Set(playerMessages.map((message) => message.topicId).filter(Boolean))
+  const askedTexts = new Set(playerMessages.map((message) => message.text.trim().toLowerCase()))
+  const isAsked = (item) => askedTopicIds.has(item.topicId) || askedTexts.has(item.text.trim().toLowerCase())
+  const turnSeed = `${chapter.id}:${exchanges}`
+  const nextQuestion = (tone) =>
+    suggestions
+      .filter((item) => item.tone === tone && !isAsked(item))
+      .sort((a, b) => hashString(`${turnSeed}:${a.text}`) - hashString(`${turnSeed}:${b.text}`))[0]
+  const shownReplies = [nextQuestion('raise'), nextQuestion('lower')].filter(Boolean)
+  // Swap sides on some turns so the favour-raising question isn't always first
+  if (hashString(turnSeed) % 2 === 1) shownReplies.reverse()
 
   useEffect(() => {
     const mobileBreakpoint = window.matchMedia('(max-width: 700px)')
@@ -135,13 +190,48 @@ function App() {
     return () => mobileBreakpoint.removeEventListener('change', updatePanels)
   }, [])
 
+  // Stop any running chapter transition if the page is closed mid-way
+  useEffect(() => () => transitionTimers.current.forEach(clearTimeout), [])
+
+  // Load the chapter's scripted questions from the backend.
+  useEffect(() => {
+    let ignore = false
+
+    async function loadSuggestions() {
+      try {
+        const res = await fetch(`${API_BASE}/api/dialogue/${chapter.id}/suggestions`)
+        if (!res.ok) return
+        const data = await res.json()
+        if (ignore) return
+        if (Array.isArray(data.suggestions)) setSuggestions(data.suggestions)
+
+        // Use this chapter's own opening line if the conversation hasn't started yet
+        if (data.openingLine) {
+          setMessages((current) =>
+            current.every((message) => message.speaker === 'Augustus')
+              ? [{ speaker: 'Augustus', text: data.openingLine }]
+              : current,
+          )
+          setSpeech((current) => (current === initialMessages[0].text ? data.openingLine : current))
+        }
+      } catch {
+        // No suggestions if the server isn't reachable; typed questions still show the error message
+      }
+    }
+
+    loadSuggestions()
+    return () => {
+      ignore = true
+    }
+  }, [chapter.id])
+
   // Fetch saved chat from the backend on load if it exists.
   useEffect(() => {
     let ignore = false
 
     async function loadChatFromServer() {
       try {
-        const res = await fetch(`${API_BASE}/api/chats/${CHAPTER_ID}/${CHAT_ID}`)
+        const res = await fetch(`${API_BASE}/api/chats/${chapter.id}/${CHAT_ID}`)
         if (!res.ok) return
         const data = await res.json()
         if (ignore) return
@@ -151,13 +241,12 @@ function App() {
           const lastAugustus = [...data.messages].reverse().find((m) => m.speaker === 'Augustus')
           if (lastAugustus?.text) {
             setSpeech(lastAugustus.text)
-            if (lastAugustus.source) setSource(lastAugustus.source)
           }
         }
         if (typeof data.favour === 'number') {
           setFavour(data.favour)
         }
-        writeCachedChat({
+        writeCachedChat(chapter.id, {
           favour: typeof data.favour === 'number' ? data.favour : STARTING_FAVOUR,
           messages: Array.isArray(data.messages) ? data.messages : initialMessages,
         })
@@ -170,10 +259,10 @@ function App() {
     return () => {
       ignore = true
     }
-  }, [])
+  }, [chapter.id])
 
   async function submitMessage(text) {
-    if (!text || sending) return
+    if (!text || sending || chapterComplete) return
     setSending(true)
 
     try {
@@ -181,9 +270,11 @@ function App() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          chapterId: CHAPTER_ID,
+          chapterId: chapter.id,
           chatId: CHAT_ID,
           message: text,
+          // Only used when this is the chapter's first message, so favour carries over between chapters
+          startingFavour: favour,
         }),
       })
 
@@ -209,19 +300,18 @@ function App() {
 
       setMessages(nextMessages)
       setSpeech(data.speech)
-      setSource(data.source || '')
       setFavour(nextFavour)
       setFavourChange(delta === 0 ? null : delta)
 
       if (delta > 0) {
-        setPortrait((current) => pickPortrait(pleasedPortraits, current))
+        setPortrait(pickPortrait(pleasedPortraits, portrait))
       } else if (delta < 0) {
-        setPortrait((current) => pickPortrait(displeasedPortraits, current))
+        setPortrait(pickPortrait(displeasedPortraits, portrait))
       } else {
         setPortrait(neutralPortrait)
       }
 
-      writeCachedChat({
+      writeCachedChat(chapter.id, {
         favour: nextFavour,
         messages: nextMessages,
       })
@@ -237,6 +327,60 @@ function App() {
 
   function chooseReply(text) {
     submitMessage(text)
+  }
+
+  // Move on to the next chapter once this one is complete. Favour carries over.
+  // Plays the title-card transition and swaps the chapter while the screen is covered.
+  function continueToNextChapter() {
+    if (!nextChapter || transition) return
+    const nextIndex = chapterIndex + 1
+    writeStored(PROGRESS_KEY, { chapterIndex: nextIndex, favour })
+    setTransition(nextChapter)
+
+    transitionTimers.current = [
+      setTimeout(() => {
+        setChapterIndex(nextIndex)
+        setSuggestions([])
+        setMessages(initialMessages)
+        setSpeech(initialMessages[0].text)
+        setFavourChange(null)
+        setPortrait(neutralPortrait)
+        setReply('')
+      }, TRANSITION_SWAP_AT),
+      setTimeout(() => setTransition(null), TRANSITION_LENGTH),
+    ]
+  }
+
+  // Wipe every chapter's chat (server files and browser cache) and start the story again from Chapter I.
+  async function restartChat() {
+    if (sending) return
+    if (!window.confirm('Restart the story? Your chats, favour and chapter progress will be reset.')) return
+
+    try {
+      const results = await Promise.all(
+        chapters.map((item) => fetch(`${API_BASE}/api/chats/${item.id}/${CHAT_ID}`, { method: 'DELETE' })),
+      )
+      if (results.some((res) => !res.ok)) throw new Error('Restart failed')
+    } catch {
+      setSpeech('The courier from the Forum could not be reached, so the story was not restarted.')
+      return
+    }
+
+    try {
+      chapters.forEach((item) => localStorage.removeItem(cacheKey(item.id)))
+      localStorage.removeItem(PROGRESS_KEY)
+    } catch {
+      // Ignore storage errors
+    }
+
+    setChapterIndex(0)
+    setSuggestions([])
+    setMessages(initialMessages)
+    setFavour(STARTING_FAVOUR)
+    setSpeech(initialMessages[0].text)
+    setFavourChange(null)
+    setPortrait(neutralPortrait)
+    setReply('')
   }
 
   function sendCustomReply(event) {
@@ -272,7 +416,12 @@ function App() {
             {chatLogOpen ? 'Hide chat log' : 'Chat log'}
           </button>
         </div>
-        <p className="topbar-caption">A day in the life of Rome’s first emperor</p>
+        <div className="topbar-end">
+          <p className="topbar-caption">A day in the life of Rome’s first emperor</p>
+          <button type="button" className="panel-toggle" onClick={restartChat} disabled={sending}>
+            <span aria-hidden="true">↺</span> Restart
+          </button>
+        </div>
       </header>
 
       <div
@@ -307,7 +456,7 @@ function App() {
             <progress className="progress-track" value={chapterProgress} max="100" aria-label="Chapter progress">
               {chapterProgress}%
             </progress>
-            <p>{Math.min(exchanges, CHAPTER_LENGTH)} of {CHAPTER_LENGTH} exchanges</p>
+            <p>{Math.min(exchanges, CHAPTER_LENGTH)} of {CHAPTER_LENGTH} questions</p>
           </section>
 
           {chaptersOpen && (
@@ -315,34 +464,30 @@ function App() {
               <nav className="chapter-navigation" aria-label="Chapters">
                 <p className="eyebrow">THE STORY</p>
                 <ol className="chapter-list">
-                  <li>
-                    <a className="chapter-link is-current" href="#conversation" aria-current="page">
-                      <span className="chapter-number">I</span>
-                      <span><strong>First Light</strong><small>The city awakens</small></span>
-                      <span className="chapter-status" aria-label="Current chapter">●</span>
-                    </a>
-                  </li>
-                  <li>
-                    <a className="chapter-link" href="#conversation">
-                      <span className="chapter-number">II</span>
-                      <span><strong>The Senate</strong><small>Earn 50% favour</small></span>
-                      <span className="lock-icon" aria-label="Locked">⌑</span>
-                    </a>
-                  </li>
-                  <li>
-                    <a className="chapter-link" href="#conversation">
-                      <span className="chapter-number">III</span>
-                      <span><strong>Bread and circuses</strong><small>Reach the Forum</small></span>
-                      <span className="lock-icon" aria-label="Locked">⌑</span>
-                    </a>
-                  </li>
-                  <li>
-                    <a className="chapter-link" href="#conversation">
-                      <span className="chapter-number">IV</span>
-                      <span><strong>Legacy</strong><small>Continue your story</small></span>
-                      <span className="lock-icon" aria-label="Locked">⌑</span>
-                    </a>
-                  </li>
+                  {chapters.map((item, index) => {
+                    const isCurrent = index === chapterIndex
+                    const isDone = index < chapterIndex
+                    return (
+                      <li key={item.id}>
+                        <a
+                          className={`chapter-link${isCurrent ? ' is-current' : ''}`}
+                          href="#conversation"
+                          aria-current={isCurrent ? 'page' : undefined}
+                        >
+                          <span className="chapter-number">{item.numeral}</span>
+                          <span>
+                            <strong>{item.title}</strong>
+                            <small>
+                              {isCurrent || isDone ? item.tagline : `Complete Chapter ${chapters[index - 1].numeral}`}
+                            </small>
+                          </span>
+                          {isCurrent && <span className="chapter-status" aria-label="Current chapter">●</span>}
+                          {isDone && <span className="chapter-status" aria-label="Completed">✓</span>}
+                          {index > chapterIndex && <span className="lock-icon" aria-label="Locked">⌑</span>}
+                        </a>
+                      </li>
+                    )
+                  })}
                 </ol>
               </nav>
               <p className="panel-footnote">Your choices shape the fate of Rome.</p>
@@ -353,15 +498,18 @@ function App() {
         <main id="conversation" className="conversation">
           <div className="story-heading">
             <div>
-              <p className="eyebrow">CHAPTER I <span>·</span> FIRST LIGHT</p>
-              <h1>The city awakens</h1>
+              <p className="eyebrow">
+                CHAPTER {chapter.numeral} <span>·</span> {chapter.title.toUpperCase()}
+              </p>
+              <h1>{chapter.tagline}</h1>
             </div>
             <span className="day-marker">ROMA · 27 BCE</span>
           </div>
 
           <div className="scene-row">
             <section className="scene-card" aria-label="The Roman Forum at dawn">
-              <img className="scene-background" src={forumTemple} alt="" />
+              {/* key makes the image re-mount, so it fades in when the chapter's background changes */}
+              <img key={chapter.background} className="scene-background" src={chapter.background} alt="" />
               <img className="scene-portrait" src={portrait.src} alt={portrait.alt} />
               <span className="scene-label">THE ROMAN FORUM</span>
             </section>
@@ -400,10 +548,29 @@ function App() {
                 </p>
               </div>
               <p className="speech-text">{speech}</p>
-              {source && <p className="speech-source">Source: {source}</p>}
             </div>
           </section>
 
+          {chapterComplete ? (
+            <section className="reply-section chapter-complete" aria-label="Chapter complete">
+              <p className="eyebrow">CHAPTER {chapter.numeral} COMPLETE</p>
+              <p className="chapter-complete-summary">
+                You leave Augustus as a <strong>{currentRank.name}</strong> with {favour}% favour.
+              </p>
+              {nextChapter ? (
+                <button
+                  type="button"
+                  className="chapter-continue"
+                  onClick={continueToNextChapter}
+                  disabled={Boolean(transition)}
+                >
+                  Continue to Chapter {nextChapter.numeral}: {nextChapter.title} <span aria-hidden="true">↗</span>
+                </button>
+              ) : (
+                <p className="chapter-complete-summary">Your story with Augustus is complete. Restart to play again.</p>
+              )}
+            </section>
+          ) : (
           <section className="reply-section" aria-label="Your reply">
             <p className="eyebrow">WHAT WILL YOU SAY?</p>
             <form className="custom-reply" onSubmit={sendCustomReply}>
@@ -421,7 +588,7 @@ function App() {
               </button>
             </form>
             <div className="suggested-replies">
-              {suggestedReplies.map(({ text }, index) => (
+              {shownReplies.map(({ text }, index) => (
                 <button
                   key={text}
                   type="button"
@@ -435,6 +602,7 @@ function App() {
               ))}
             </div>
           </section>
+          )}
         </main>
 
         <aside
@@ -460,7 +628,11 @@ function App() {
           {chatLogOpen && (
             <>
               <div className="chat-history" aria-live="polite">
-                {messages.map((message, index) => (
+                {/* Newest message first. Keys use the original position so React keeps each message stable. */}
+                {messages
+                  .map((message, index) => ({ message, index }))
+                  .reverse()
+                  .map(({ message, index }) => (
                   <article
                     className={`chat-message ${message.speaker === 'You' ? 'from-player' : ''}`}
                     key={`${index}-${message.speaker}`}
@@ -475,6 +647,17 @@ function App() {
           )}
         </aside>
       </div>
+
+      {transition && (
+        <div className="chapter-transition" role="status" aria-live="assertive">
+          <div className="chapter-transition-card">
+            <p className="chapter-transition-eyebrow">CHAPTER {transition.numeral}</p>
+            <h2 className="chapter-transition-title">{transition.title}</h2>
+            <span className="chapter-transition-rule" aria-hidden="true" />
+            <p className="chapter-transition-tagline">{transition.tagline}</p>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

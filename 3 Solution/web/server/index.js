@@ -14,9 +14,10 @@ const CHAT_HISTORY_DIR = path.join(DATA_DIR, 'chat-history')
 app.use(cors())
 app.use(express.json())
 
-// Check the Id is not empty
+// Only allow simple ids like "chapter-1" or "chat_1", so a request can't reach files outside data/
+// with something like "../"
 function isSafeId(value) {
-    return typeof value === 'string'
+    return typeof value === 'string' && /^[a-z0-9_-]+$/i.test(value)
 }
 
 function getDialoguePath(chapterId) {
@@ -34,14 +35,15 @@ async function readJsonFile(filePath) {
 }
 
 // Create the start chat if there is no file saved yet
-function createDefaultChat(chapterId, chatId, dialogue) {
+// startingFavour carries the player's favour over from the previous chapter
+function createDefaultChat(chapterId, chatId, dialogue, startingFavour) {
   const openingLine =
-    dialogue?.openingLine || 'Rome is changing. Tell me, what would you know of my city?'
+    dialogue?.openingLine || 'Salve, stranger. I am Augustus, Princeps of Rome. What would you know of my city?'
 
   return {
     chatId,
     chapterId,
-    favour: 20,
+    favour: Number.isFinite(startingFavour) ? Math.min(100, Math.max(0, startingFavour)) : 20,
     updatedAt: new Date().toISOString(),
     messages: [{ speaker: 'Augustus', text: openingLine }],
   }
@@ -63,19 +65,88 @@ function tokenize(text) {
     .filter(Boolean)
 }
 
+// Common words ignored when comparing a typed question to the suggested ones
+const STOP_WORDS = new Set([
+  'a', 'about', 'all', 'am', 'an', 'and', 'are', 'been', 'but', 'by', 'can', 'did', 'didn', 'do', 'does',
+  'for', 'from', 'had', 'has', 'have', 'haven', 'how', 'i', 'in', 'is', 'it', 'just', 'me', 'my', 'of',
+  'on', 'or', 'own', 's', 'so', 'than', 't', 'tell', 'that', 'the', 'to', 'was', 'wasn', 'were', 'what',
+  'when', 'who', 'why', 'with', 'you', 'your', 're',
+])
+
+function contentWords(text) {
+  return new Set(tokenize(text).filter((word) => !STOP_WORDS.has(word)))
+}
+
+// Find the suggested question a typed message is closest to, if it is close enough.
+// e.g. "was Caesar your father" matches "Was Julius Caesar your father?" (2 of its 3 key words,
+// including "father", one of that topic's keywords). "Tell me about Julius Caesar" does not, because
+// it only shares names, so it goes to the general Caesar topic instead.
+function closestSuggestion(dialogue, message) {
+  const typed = contentWords(message)
+  const topics = Array.isArray(dialogue?.topics) ? dialogue.topics : []
+  let best = null
+  let bestRatio = 0
+
+  for (const item of dialogue?.suggestedReplies || []) {
+    if (typeof item.text !== 'string') continue
+    const words = contentWords(item.text)
+    if (words.size === 0) continue
+    const sharedWords = [...words].filter((word) => typed.has(word))
+    const shared = sharedWords.length
+    const ratio = shared / words.size
+    const topic = topics.find((t) => t.id === item.topicId)
+    const topicKeywords = new Set((topic?.keywords || []).map((entry) => entry.word.toLowerCase()))
+    const sharesKeyword = sharedWords.some((word) => topicKeywords.has(word))
+    if (shared >= 2 && ratio >= 0.6 && sharesKeyword && ratio > bestRatio) {
+      best = item
+      bestRatio = ratio
+    }
+  }
+
+  return best
+}
+
+// Topic ids already covered in this chat. Older messages saved without a topicId are matched by text.
+function getAskedTopicIds(dialogue, messages) {
+  const asked = new Set()
+  for (const message of messages || []) {
+    if (message.speaker !== 'You') continue
+    if (message.topicId) {
+      asked.add(message.topicId)
+      continue
+    }
+    const text = String(message.text || '').trim().toLowerCase()
+    const match = (dialogue?.suggestedReplies || []).find((item) => item.text?.toLowerCase() === text)
+    if (match?.topicId) asked.add(match.topicId)
+  }
+  return asked
+}
+
+// Up to three unasked topics Augustus can suggest, e.g. "Perhaps ask me of Philippi or the peace I brought."
+function buildHint(topics, askedTopicIds) {
+  const unasked = topics.filter((topic) => topic.hint && !askedTopicIds.has(topic.id))
+  if (unasked.length === 0) return ''
+
+  const picks = [...unasked].sort(() => Math.random() - 0.5).slice(0, 3).map((topic) => topic.hint)
+  const list = picks.length === 1 ? picks[0] : `${picks.slice(0, -1).join(', ')} or ${picks.at(-1)}`
+  return ` Perhaps ask me of ${list}.`
+}
+
 // Pick the reply Augustus uses and his favour change
-function resolveReply(dialogue, message, currentFavour) {
+function resolveReply(dialogue, message, currentFavour, askedTopicIds = new Set()) {
   const mood = getMoodBand(currentFavour)
   const normalized = message.trim().toLowerCase()
   const tokens = tokenize(message)
   const topics = Array.isArray(dialogue?.topics) ? dialogue.topics : []
 
   // Check if the player clicked a suggested reply mapped directly to a topicId
-  const suggestedMatch = Array.isArray(dialogue?.suggestedReplies)
-    ? dialogue.suggestedReplies.find(
-        (item) => typeof item.text === 'string' && item.text.toLowerCase() === normalized,
-      )
-    : null
+  // or typed something close to one
+  const suggestedMatch =
+    (Array.isArray(dialogue?.suggestedReplies)
+      ? dialogue.suggestedReplies.find(
+          (item) => typeof item.text === 'string' && item.text.toLowerCase() === normalized,
+        )
+      : null) || closestSuggestion(dialogue, message)
 
   let chosenTopic = null
 
@@ -118,10 +189,13 @@ function resolveReply(dialogue, message, currentFavour) {
       source: 'Roman Historical Records',
     }
 
+  // When nothing matched, point the player towards topics they haven't asked about yet
+  const hint = chosenTopic ? '' : buildHint(topics, askedTopicIds)
+
   return {
     topicId: chosenTopic?.id || 'fallback',
     mood,
-    speech: selected.reply,
+    speech: selected.reply + hint,
     favourChange: Number(selected.favourChange) || 0,
     source: selected.source || '',
   }
@@ -130,6 +204,29 @@ function resolveReply(dialogue, message, currentFavour) {
 // Simple Endpoint to check if the api is working
 app.get("/api/health", (req, res) => {
     res.json({ ok: true })
+})
+
+// Send the chapter's suggested replies (question text and whether it raises or lowers favour)
+app.get('/api/dialogue/:chapterId/suggestions', async (req, res) => {
+    const { chapterId } = req.params
+
+    if (!isSafeId(chapterId)) {
+        return res.status(400).json({ error: 'Invalid chapterId' })
+    }
+
+    try {
+        const dialogue = await readJsonFile(getDialoguePath(chapterId))
+        const suggestions = Array.isArray(dialogue.suggestedReplies) ? dialogue.suggestedReplies : []
+        return res.json({
+            openingLine: dialogue.openingLine || '',
+            suggestions: suggestions.map(({ text, tone, topicId }) => ({ text, tone, topicId })),
+        })
+    } catch (err) {
+        if (err.code === 'ENOENT') {
+            return res.status(404).json({ error: 'Dialogue not found' })
+        }
+        return res.status(500).json({ error: 'Failed to load suggestions' })
+    }
 })
 
 // Load a saved chapter's chat
@@ -151,9 +248,26 @@ app.get('/api/chats/:chapterId/:chatId', async (req, res) => {
     }
 })
 
+// Restart a chapter's chat by deleting its saved history
+app.delete('/api/chats/:chapterId/:chatId', async (req, res) => {
+    const { chapterId, chatId } = req.params
+
+    if (!isSafeId(chapterId) || !isSafeId(chatId)) {
+        return res.status(400).json({ error: 'Invalid chapterId or chatId' })
+    }
+
+    try {
+        await fs.rm(getChatFilePath(chapterId, chatId), { force: true })
+        return res.json({ ok: true })
+    } catch (err) {
+        console.error('DELETE /api/chats failed:', err)
+        return res.status(500).json({ error: 'Failed to restart chat' })
+    }
+})
+
 // Update the current chat with a new message
 app.post('/api/chat', async (req, res) => {
-  const { chapterId = 'chapter-1', chatId = 'chat_1', message } = req.body
+  const { chapterId = 'chapter-1', chatId = 'chat_1', message, startingFavour } = req.body
 
   if (!isSafeId(chapterId) || !isSafeId(chatId)) {
     return res.status(400).json({ error: 'Invalid chapterId or chatId' })
@@ -177,15 +291,22 @@ app.post('/api/chat', async (req, res) => {
       chat = await readJsonFile(chatFilePath)
     } catch (err) {
       if (err.code === 'ENOENT') {
-        chat = createDefaultChat(chapterId, chatId, dialogue)
+        chat = createDefaultChat(chapterId, chatId, dialogue, Number(startingFavour))
       } else {
         throw err
       }
     }
 
     const cleanMessage = message.trim()
-    const { speech, favourChange } = resolveReply(dialogue, cleanMessage)
-    const nextFavour = Math.min(100, Math.max(0, (Number(chat.favour) || 0) + favourChange))
+    const currentFavour = Number(chat.favour) || 0
+    const askedTopicIds = getAskedTopicIds(dialogue, chat.messages)
+    const { topicId, speech, favourChange, source } = resolveReply(
+      dialogue,
+      cleanMessage,
+      currentFavour,
+      askedTopicIds,
+    )
+    const nextFavour = Math.min(100, Math.max(0, currentFavour + favourChange))
 
     const updatedChat = {
       ...chat,
@@ -193,8 +314,9 @@ app.post('/api/chat', async (req, res) => {
       updatedAt: new Date().toISOString(),
       messages: [
         ...chat.messages,
-        { speaker: 'You', text: cleanMessage },
-        { speaker: 'Augustus', text: speech },
+        // topicId lets the page drop a suggested question once it has been typed instead of clicked
+        { speaker: 'You', text: cleanMessage, topicId },
+        { speaker: 'Augustus', text: speech, source },
       ],
     }
 
@@ -204,6 +326,8 @@ app.post('/api/chat', async (req, res) => {
 
     return res.json({
       speech,
+      source,
+      topicId,
       favour: nextFavour,
       favourChange,
       chat: updatedChat,
