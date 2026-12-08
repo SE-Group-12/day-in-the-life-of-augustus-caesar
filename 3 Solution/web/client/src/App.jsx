@@ -372,6 +372,85 @@ function App() {
     submitMessage(text)
   }
 
+  function removeCachedChat(chapterId, targetChatId) {
+    try {
+      localStorage.removeItem(cacheKey(chapterId, targetChatId))
+    } catch {
+      // Ignore storage errors
+    }
+  }
+
+  function resetActiveViewToIntro() {
+    const freshChatId = createNewChatId()
+    const freshMessages = [{ speaker: 'Augustus', text: introText }]
+
+    setChatId(freshChatId)
+    writeStored(activeChatKey(chapter.id), freshChatId)
+    setMessages(freshMessages)
+    setSpeech(introText)
+    setFavour(STARTING_FAVOUR)
+    setFavourChange(null)
+    setPortrait(neutralPortrait)
+    setReply('')
+  }
+
+  async function deleteConversation(targetChatId, event) {
+    if (event) event.stopPropagation()
+    if (sending || !targetChatId) return
+
+    try {
+      const res = await fetch(`${API_BASE}/api/chats/${chapter.id}/${targetChatId}`, {
+        method: 'DELETE',
+      })
+      if (!res.ok) throw new Error('Delete failed')
+    } catch {
+      setSpeech('Could not delete that conversation because the server could not be reached.')
+      return
+    }
+
+    removeCachedChat(chapter.id, targetChatId)
+    const remaining = savedChats.filter((item) => item.chatId !== targetChatId)
+    setSavedChats(remaining)
+
+    if (targetChatId === chatId) {
+      if (remaining.length > 0) {
+        const nextChat = remaining[0]
+        setChatId(nextChat.chatId)
+        writeStored(activeChatKey(chapter.id), nextChat.chatId)
+      } else {
+        resetActiveViewToIntro()
+      }
+    }
+  }
+
+  async function deleteAllConversations() {
+    if (sending || savedChats.length === 0) return
+    const confirmed = window.confirm(
+      `Delete all ${savedChats.length} saved conversations in ${chapter.title}? This cannot be undone.`,
+    )
+    if (!confirmed) return
+
+    try {
+      const res = await fetch(`${API_BASE}/api/chats/${chapter.id}`, {
+        method: 'DELETE',
+      })
+      if (!res.ok) throw new Error('Delete all failed')
+    } catch {
+      setSpeech('Could not delete conversations because the server could not be reached.')
+      return
+    }
+
+    try {
+      savedChats.forEach((item) => removeCachedChat(chapter.id, item.chatId))
+      removeCachedChat(chapter.id, chatId)
+    } catch {
+      // Ignore storage errors
+    }
+
+    setSavedChats([])
+    resetActiveViewToIntro()
+  }
+
   // Move on to the next chapter once this one is complete. Favour carries over.
   // Plays the title-card transition and swaps the chapter while the screen is covered.
   function continueToNextChapter() {
@@ -721,14 +800,26 @@ function App() {
                   >
                     {chatsListOpen ? '▾ Saved chats' : '▸ Saved chats'}
                   </button>
-                  <button
-                    type="button"
-                    className="panel-toggle"
-                    onClick={startNewConversation}
-                    disabled={sending}
-                  >
-                    + New chat
-                  </button>
+                  <div className="chat-sessions-actions">
+                    {savedChats.length > 0 && (
+                      <button
+                        type="button"
+                        className="panel-toggle danger-toggle"
+                        onClick={deleteAllConversations}
+                        disabled={sending}
+                      >
+                        Delete all
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className="panel-toggle"
+                      onClick={startNewConversation}
+                      disabled={sending}
+                    >
+                      + New chat
+                    </button>
+                  </div>
                 </div>
 
                 {chatsListOpen && savedChats.length > 0 && (
@@ -736,10 +827,13 @@ function App() {
                     {savedChats.map((item) => {
                       const isActive = item.chatId === chatId
                       return (
-                        <li key={item.chatId}>
+                        <li
+                          key={item.chatId}
+                          className={`saved-chat-row${isActive ? ' is-active' : ''}`}
+                        >
                           <button
                             type="button"
-                            className={`saved-chat-item${isActive ? ' is-active' : ''}`}
+                            className="saved-chat-item"
                             aria-current={isActive ? 'true' : undefined}
                             onClick={() => openConversation(item.chatId)}
                           >
@@ -747,6 +841,16 @@ function App() {
                             <small className="saved-chat-meta">
                               Favour {item.favour}% · {item.messageCount} msgs
                             </small>
+                          </button>
+                          <button
+                            type="button"
+                            className="delete-chat-btn"
+                            aria-label={`Delete conversation: ${item.title}`}
+                            title="Delete conversation"
+                            disabled={sending}
+                            onClick={(event) => deleteConversation(item.chatId, event)}
+                          >
+                            ×
                           </button>
                         </li>
                       )

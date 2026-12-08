@@ -632,6 +632,53 @@ body,
   gap: 8px;
 }
 
+.chat-sessions-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.danger-toggle {
+  border-color: #dc2626;
+  color: #b91c1c;
+}
+
+.saved-chat-row {
+  display: flex;
+  align-items: stretch;
+  gap: 4px;
+  border-radius: 8px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+}
+
+.saved-chat-row.is-active {
+  border-color: #b8860b;
+  background: #fffdf5;
+}
+
+.saved-chat-row .saved-chat-item {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: transparent;
+}
+
+.delete-chat-btn {
+  padding: 0 9px;
+  border: none;
+  border-left: 1px solid #e2e8f0;
+  background: transparent;
+  color: #57534e;
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+.delete-chat-btn:hover:not(:disabled) {
+  background: #fef2f2;
+  color: #b91c1c;
+}
+
 .saved-chat-list {
   list-style: none;
   margin: 0;

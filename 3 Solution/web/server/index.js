@@ -382,6 +382,24 @@ app.post('/api/chat', async (req, res) => {
   }
 })
 
+// Delete all chats for a chapter
+app.delete('/api/chats/:chapterId', async (req, res) => {
+  const { chapterId } = req.params
+
+  if (!isSafeId(chapterId)) {
+    return res.status(400).json({ error: 'Invalid chapterId' })
+  }
+
+  try {
+    const chapterDir = path.join(CHAT_HISTORY_DIR, chapterId)
+    await fs.rm(chapterDir, { recursive: true, force: true })
+    return res.json({ ok: true })
+  } catch (err) {
+    console.error('DELETE /api/chats/:chapterId failed:', err)
+    return res.status(500).json({ error: 'Failed to delete conversations' })
+  }
+})
+
 
 app.listen(PORT, () => {
     console.log(`Server is running on http://localhost:${PORT}`)
