@@ -253,13 +253,13 @@ function App() {
   async function refreshSavedChats(targetChapterId = chapter.id) {
     try {
       const res = await fetch(`${API_BASE}/api/chats/${targetChapterId}`)
-      if (!res.ok) return
+      if (!res.ok) return []
       const data = await res.json()
-      if (Array.isArray(data.chats)) {
-        setSavedChats(data.chats)
-      }
+      const list = Array.isArray(data.chats) ? data.chats : []
+      setSavedChats(list)
+      return list
     } catch {
-      // Nothing
+      return []
     }
   }
 
@@ -268,8 +268,14 @@ function App() {
   useEffect(() => {
     let ignore = false
 
-    async function loadChatFromServer() {
+    async function loadChapterState() {
       writeStored(activeChatKey(chapter.id), chatId)
+
+      const list = await refreshSavedChats(chapter.id)
+      if (ignore) return
+
+      const isSaved = list.some((item) => item.chatId === chatId)
+      if (!isSaved && chatId !== DEFAULT_CHAT_ID) return
 
       try {
         const res = await fetch(`${API_BASE}/api/chats/${chapter.id}/${chatId}`)
@@ -296,8 +302,7 @@ function App() {
       }
     }
 
-    loadChatFromServer()
-    refreshSavedChats(chapter.id)
+    loadChapterState()
 
     return () => {
       ignore = true
@@ -522,7 +527,9 @@ function App() {
 
     try {
       const results = await Promise.all(
-        chapters.map((item) => fetch(`${API_BASE}/api/chats/${item.id}/${CHAT_ID}`, { method: 'DELETE' })),
+        chapters.map((item) =>
+          fetch(`${API_BASE}/api/chats/${item.id}/${chatId}`, { method: 'DELETE' }),
+        ),
       )
       if (results.some((res) => !res.ok)) throw new Error('Restart failed')
     } catch {

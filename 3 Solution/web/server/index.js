@@ -108,41 +108,92 @@ function closestSuggestion(dialogue, message) {
   return best
 }
 
-// Topic ids already covered in this chat. Older messages saved without a topicId are matched by text.
-function getAskedTopicIds(dialogue, messages) {
-  const asked = new Set()
+const FOLLOW_UP_WORDS = new Set([
+  'they',
+  'them',
+  'their',
+  'it',
+  'its',
+  'that',
+  'this',
+  'why',
+  'how',
+  'more',
+  'else',
+  'again',
+  'explain',
+  'elaborate',
+])
+
+// Track topic counts
+function analyzeConversationHistory(dialogue, messages) {
+  const topicCounts = new Map()
+  let lastTopicId = null
+
+  const recordTopic = (topicId) => {
+    if (!topicId || topicId === 'fallback') return
+    topicCounts.set(topicId, (topicCounts.get(topicId) || 0) + 1)
+    lastTopicId = topicId
+  }
+
   for (const message of messages || []) {
-    if (message.speaker !== 'You') continue
     if (message.topicId) {
-      asked.add(message.topicId)
+      recordTopic(message.topicId)
       continue
     }
-    const text = String(message.text || '').trim().toLowerCase()
-    const match = (dialogue?.suggestedReplies || []).find((item) => item.text?.toLowerCase() === text)
-    if (match?.topicId) asked.add(match.topicId)
+
+    if (message.speaker === 'You') {
+      const text = String(message.text || '').trim().toLowerCase()
+      const match = (dialogue?.suggestedReplies || []).find(
+        (item) => item.text?.toLowerCase() === text,
+      )
+      if (match?.topicId) {
+        recordTopic(match.topicId)
+      }
+    }
   }
-  return asked
+
+  return { topicCounts, lastTopicId }
 }
 
-// Up to three unasked topics Augustus can suggest, e.g. "Perhaps ask me of Philippi or the peace I brought."
-function buildHint(topics, askedTopicIds) {
-  const unasked = topics.filter((topic) => topic.hint && !askedTopicIds.has(topic.id))
+function isLikelyFollowUp(tokens) {
+  if (tokens.length === 0) return false
+  if (tokens.length <= 4 && tokens.some((word) => FOLLOW_UP_WORDS.has(word))) {
+    return true
+  }
+  return tokens.some((word) => ['they', 'them', 'their', 'again', 'elaborate'].includes(word))
+}
+
+function buildHint(topics, topicCounts) {
+  const unasked = topics.filter((topic) => topic.hint && !(topicCounts.get(topic.id) > 0))
   if (unasked.length === 0) return ''
 
-  const picks = [...unasked].sort(() => Math.random() - 0.5).slice(0, 3).map((topic) => topic.hint)
-  const list = picks.length === 1 ? picks[0] : `${picks.slice(0, -1).join(', ')} or ${picks.at(-1)}`
+  const picks = [...unasked]
+    .sort(() => Math.random() - 0.5)
+    .slice(0, 3)
+    .map((topic) => topic.hint)
+  const list =
+    picks.length === 1
+      ? picks[0]
+      : `${picks.slice(0, -1).join(', ')} or ${picks.at(-1)}`
   return ` Perhaps ask me of ${list}.`
 }
 
-// Pick the reply Augustus uses and his favour change
-function resolveReply(dialogue, message, currentFavour, askedTopicIds = new Set()) {
+// Pick the reply Augustus uses and his favour change, based on the weighted keywords, history context, and mood
+function resolveReply(dialogue, message, currentFavour, messages = []) {
   const mood = getMoodBand(currentFavour)
   const normalized = message.trim().toLowerCase()
   const tokens = tokenize(message)
   const topics = Array.isArray(dialogue?.topics) ? dialogue.topics : []
+  const { topicCounts, lastTopicId } = analyzeConversationHistory(dialogue, messages)
 
-  // Check if the player clicked a suggested reply mapped directly to a topicId
-  // or typed something close to one
+  const isTopicUnlocked = (topic) => {
+    const reqs = Array.isArray(topic?.requiresTopics) ? topic.requiresTopics : []
+    return reqs.every((reqId) => (topicCounts.get(reqId) || 0) > 0)
+  }
+
+  const availableTopics = topics.filter(isTopicUnlocked)
+
   const suggestedMatch =
     (Array.isArray(dialogue?.suggestedReplies)
       ? dialogue.suggestedReplies.find(
@@ -153,14 +204,14 @@ function resolveReply(dialogue, message, currentFavour, askedTopicIds = new Set(
   let chosenTopic = null
 
   if (suggestedMatch?.topicId) {
-    chosenTopic = topics.find((t) => t.id === suggestedMatch.topicId) || null
+    chosenTopic = availableTopics.find((t) => t.id === suggestedMatch.topicId) || null
   }
 
-  // Score every topic using weighted keywords
   if (!chosenTopic) {
     let bestScore = 0
+    const followUpTurn = isLikelyFollowUp(tokens)
 
-    for (const topic of topics) {
+    for (const topic of availableTopics) {
       let score = 0
       const keywords = Array.isArray(topic.keywords) ? topic.keywords : []
 
@@ -168,10 +219,13 @@ function resolveReply(dialogue, message, currentFavour, askedTopicIds = new Set(
         const kw = entry.word.toLowerCase()
         const weight = Number(entry.weight) || 1
 
-        // Match exact token or multi-word phrase
         if (kw.includes(' ') ? normalized.includes(kw) : tokens.includes(kw)) {
           score += weight
         }
+      }
+
+      if (lastTopicId === topic.id && followUpTurn) {
+        score += 2
       }
 
       const minRequired = Number(topic.minScore) || 1
@@ -182,22 +236,29 @@ function resolveReply(dialogue, message, currentFavour, askedTopicIds = new Set(
     }
   }
 
-  // Pick the mood appropriate response
+  const repeatCount = chosenTopic ? topicCounts.get(chosenTopic.id) || 0 : 0
   const responsePool = chosenTopic?.responses || dialogue?.fallbacks || {}
-  const selected = responsePool[mood] ||
+
+  const selected =
+    (repeatCount > 0 && responsePool.repeat) ||
+    responsePool[mood] ||
     responsePool.mid || {
       reply: 'An interesting question. In Rome, every answer carries a consequence.',
       favourChange: 0,
       source: 'Roman Historical Records',
     }
 
-  // When nothing matched, point the player towards topics they haven't asked about yet
-  const hint = chosenTopic ? '' : buildHint(topics, askedTopicIds)
+  const repeatNote =
+    chosenTopic && repeatCount > 0 && !responsePool.repeat
+      ? ' As I have already told you in our exchange today,'
+      : ''
+
+  const hint = chosenTopic ? '' : buildHint(availableTopics, topicCounts)
 
   return {
     topicId: chosenTopic?.id || 'fallback',
     mood,
-    speech: selected.reply + hint,
+    speech: `${repeatNote ? `${repeatNote} ` : ''}${selected.reply}${hint}`.trim(),
     favourChange: Number(selected.favourChange) || 0,
     source: selected.source || '',
   }
@@ -343,12 +404,11 @@ app.post('/api/chat', async (req, res) => {
 
     const cleanMessage = message.trim()
     const currentFavour = Number(chat.favour) || 0
-    const askedTopicIds = getAskedTopicIds(dialogue, chat.messages)
     const { topicId, speech, favourChange, source } = resolveReply(
       dialogue,
       cleanMessage,
       currentFavour,
-      askedTopicIds,
+      chat.messages,
     )
     const nextFavour = Math.min(100, Math.max(0, currentFavour + favourChange))
 
