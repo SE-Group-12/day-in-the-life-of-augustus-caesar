@@ -37,15 +37,17 @@ async function readJsonFile(filePath) {
 // Create the start chat if there is no file saved yet
 // startingFavour carries the player's favour over from the previous chapter
 function createDefaultChat(chapterId, chatId, dialogue, startingFavour) {
-  const openingLine =
-    dialogue?.openingLine || 'Salve, stranger. I am Augustus, Princeps of Rome. What would you know of my city?'
+  const introText =
+    dialogue?.introSummary ||
+    dialogue?.openingLine ||
+    'Salve, visitor. I am Imperator Caesar Augustus, Princeps of Rome in 27 BCE. After decades of civil war, I have restored peace and order to the Republic—ask me of my ambitions, the Senate, or the people of Rome.'
 
   return {
     chatId,
     chapterId,
     favour: Number.isFinite(startingFavour) ? Math.min(100, Math.max(0, startingFavour)) : 20,
     updatedAt: new Date().toISOString(),
-    messages: [{ speaker: 'Augustus', text: openingLine }],
+    messages: [{ speaker: 'Augustus', text: introText, source: 'Historical Introduction' }],
   }
 }
 
@@ -218,7 +220,7 @@ app.get('/api/dialogue/:chapterId/suggestions', async (req, res) => {
         const dialogue = await readJsonFile(getDialoguePath(chapterId))
         const suggestions = Array.isArray(dialogue.suggestedReplies) ? dialogue.suggestedReplies : []
         return res.json({
-            openingLine: dialogue.openingLine || '',
+            openingLine: dialogue.introSummary || dialogue.openingLine || '',
             suggestions: suggestions.map(({ text, tone, topicId }) => ({ text, tone, topicId })),
         })
     } catch (err) {
