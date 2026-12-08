@@ -37,15 +37,17 @@ async function readJsonFile(filePath) {
 // Create the start chat if there is no file saved yet
 // startingFavour carries the player's favour over from the previous chapter
 function createDefaultChat(chapterId, chatId, dialogue, startingFavour) {
-  const openingLine =
-    dialogue?.openingLine || 'Salve, stranger. I am Augustus, Princeps of Rome. What would you know of my city?'
+  const introText =
+    dialogue?.introSummary ||
+    dialogue?.openingLine ||
+    'Salve, visitor. I am Imperator Caesar Augustus, Princeps of Rome in 27 BCE. After decades of civil war, I have restored peace and order to the Republic—ask me of my ambitions, the Senate, or the people of Rome.'
 
   return {
     chatId,
     chapterId,
     favour: Number.isFinite(startingFavour) ? Math.min(100, Math.max(0, startingFavour)) : 20,
     updatedAt: new Date().toISOString(),
-    messages: [{ speaker: 'Augustus', text: openingLine }],
+    messages: [{ speaker: 'Augustus', text: introText, source: 'Historical Introduction' }],
   }
 }
 
@@ -106,41 +108,92 @@ function closestSuggestion(dialogue, message) {
   return best
 }
 
-// Topic ids already covered in this chat. Older messages saved without a topicId are matched by text.
-function getAskedTopicIds(dialogue, messages) {
-  const asked = new Set()
+const FOLLOW_UP_WORDS = new Set([
+  'they',
+  'them',
+  'their',
+  'it',
+  'its',
+  'that',
+  'this',
+  'why',
+  'how',
+  'more',
+  'else',
+  'again',
+  'explain',
+  'elaborate',
+])
+
+// Track topic counts
+function analyzeConversationHistory(dialogue, messages) {
+  const topicCounts = new Map()
+  let lastTopicId = null
+
+  const recordTopic = (topicId) => {
+    if (!topicId || topicId === 'fallback') return
+    topicCounts.set(topicId, (topicCounts.get(topicId) || 0) + 1)
+    lastTopicId = topicId
+  }
+
   for (const message of messages || []) {
-    if (message.speaker !== 'You') continue
     if (message.topicId) {
-      asked.add(message.topicId)
+      recordTopic(message.topicId)
       continue
     }
-    const text = String(message.text || '').trim().toLowerCase()
-    const match = (dialogue?.suggestedReplies || []).find((item) => item.text?.toLowerCase() === text)
-    if (match?.topicId) asked.add(match.topicId)
+
+    if (message.speaker === 'You') {
+      const text = String(message.text || '').trim().toLowerCase()
+      const match = (dialogue?.suggestedReplies || []).find(
+        (item) => item.text?.toLowerCase() === text,
+      )
+      if (match?.topicId) {
+        recordTopic(match.topicId)
+      }
+    }
   }
-  return asked
+
+  return { topicCounts, lastTopicId }
 }
 
-// Up to three unasked topics Augustus can suggest, e.g. "Perhaps ask me of Philippi or the peace I brought."
-function buildHint(topics, askedTopicIds) {
-  const unasked = topics.filter((topic) => topic.hint && !askedTopicIds.has(topic.id))
+function isLikelyFollowUp(tokens) {
+  if (tokens.length === 0) return false
+  if (tokens.length <= 4 && tokens.some((word) => FOLLOW_UP_WORDS.has(word))) {
+    return true
+  }
+  return tokens.some((word) => ['they', 'them', 'their', 'again', 'elaborate'].includes(word))
+}
+
+function buildHint(topics, topicCounts) {
+  const unasked = topics.filter((topic) => topic.hint && !(topicCounts.get(topic.id) > 0))
   if (unasked.length === 0) return ''
 
-  const picks = [...unasked].sort(() => Math.random() - 0.5).slice(0, 3).map((topic) => topic.hint)
-  const list = picks.length === 1 ? picks[0] : `${picks.slice(0, -1).join(', ')} or ${picks.at(-1)}`
+  const picks = [...unasked]
+    .sort(() => Math.random() - 0.5)
+    .slice(0, 3)
+    .map((topic) => topic.hint)
+  const list =
+    picks.length === 1
+      ? picks[0]
+      : `${picks.slice(0, -1).join(', ')} or ${picks.at(-1)}`
   return ` Perhaps ask me of ${list}.`
 }
 
-// Pick the reply Augustus uses and his favour change
-function resolveReply(dialogue, message, currentFavour, askedTopicIds = new Set()) {
+// Pick the reply Augustus uses and his favour change, based on the weighted keywords, history context, and mood
+function resolveReply(dialogue, message, currentFavour, messages = []) {
   const mood = getMoodBand(currentFavour)
   const normalized = message.trim().toLowerCase()
   const tokens = tokenize(message)
   const topics = Array.isArray(dialogue?.topics) ? dialogue.topics : []
+  const { topicCounts, lastTopicId } = analyzeConversationHistory(dialogue, messages)
 
-  // Check if the player clicked a suggested reply mapped directly to a topicId
-  // or typed something close to one
+  const isTopicUnlocked = (topic) => {
+    const reqs = Array.isArray(topic?.requiresTopics) ? topic.requiresTopics : []
+    return reqs.every((reqId) => (topicCounts.get(reqId) || 0) > 0)
+  }
+
+  const availableTopics = topics.filter(isTopicUnlocked)
+
   const suggestedMatch =
     (Array.isArray(dialogue?.suggestedReplies)
       ? dialogue.suggestedReplies.find(
@@ -151,14 +204,14 @@ function resolveReply(dialogue, message, currentFavour, askedTopicIds = new Set(
   let chosenTopic = null
 
   if (suggestedMatch?.topicId) {
-    chosenTopic = topics.find((t) => t.id === suggestedMatch.topicId) || null
+    chosenTopic = availableTopics.find((t) => t.id === suggestedMatch.topicId) || null
   }
 
-  // Score every topic using weighted keywords
   if (!chosenTopic) {
     let bestScore = 0
+    const followUpTurn = isLikelyFollowUp(tokens)
 
-    for (const topic of topics) {
+    for (const topic of availableTopics) {
       let score = 0
       const keywords = Array.isArray(topic.keywords) ? topic.keywords : []
 
@@ -166,10 +219,13 @@ function resolveReply(dialogue, message, currentFavour, askedTopicIds = new Set(
         const kw = entry.word.toLowerCase()
         const weight = Number(entry.weight) || 1
 
-        // Match exact token or multi-word phrase
         if (kw.includes(' ') ? normalized.includes(kw) : tokens.includes(kw)) {
           score += weight
         }
+      }
+
+      if (lastTopicId === topic.id && followUpTurn) {
+        score += 2
       }
 
       const minRequired = Number(topic.minScore) || 1
@@ -180,22 +236,29 @@ function resolveReply(dialogue, message, currentFavour, askedTopicIds = new Set(
     }
   }
 
-  // Pick the mood appropriate response
+  const repeatCount = chosenTopic ? topicCounts.get(chosenTopic.id) || 0 : 0
   const responsePool = chosenTopic?.responses || dialogue?.fallbacks || {}
-  const selected = responsePool[mood] ||
+
+  const selected =
+    (repeatCount > 0 && responsePool.repeat) ||
+    responsePool[mood] ||
     responsePool.mid || {
       reply: 'An interesting question. In Rome, every answer carries a consequence.',
       favourChange: 0,
       source: 'Roman Historical Records',
     }
 
-  // When nothing matched, point the player towards topics they haven't asked about yet
-  const hint = chosenTopic ? '' : buildHint(topics, askedTopicIds)
+  const repeatNote =
+    chosenTopic && repeatCount > 0 && !responsePool.repeat
+      ? ' As I have already told you in our exchange today,'
+      : ''
+
+  const hint = chosenTopic ? '' : buildHint(availableTopics, topicCounts)
 
   return {
     topicId: chosenTopic?.id || 'fallback',
     mood,
-    speech: selected.reply + hint,
+    speech: `${repeatNote ? `${repeatNote} ` : ''}${selected.reply}${hint}`.trim(),
     favourChange: Number(selected.favourChange) || 0,
     source: selected.source || '',
   }
@@ -218,7 +281,7 @@ app.get('/api/dialogue/:chapterId/suggestions', async (req, res) => {
         const dialogue = await readJsonFile(getDialoguePath(chapterId))
         const suggestions = Array.isArray(dialogue.suggestedReplies) ? dialogue.suggestedReplies : []
         return res.json({
-            openingLine: dialogue.openingLine || '',
+            openingLine: dialogue.introSummary || dialogue.openingLine || '',
             suggestions: suggestions.map(({ text, tone, topicId }) => ({ text, tone, topicId })),
         })
     } catch (err) {
@@ -227,6 +290,48 @@ app.get('/api/dialogue/:chapterId/suggestions', async (req, res) => {
         }
         return res.status(500).json({ error: 'Failed to load suggestions' })
     }
+})
+
+// List all chats for each chapter Id
+app.get('/api/chats/:chapterId', async (req, res) => {
+  const { chapterId } = req.params
+
+  if (!isSafeId(chapterId)) {
+    return res.status(400).json({ error: 'Invalid chapterId' })
+  }
+
+  try {
+    const chapterDir = path.join(CHAT_HISTORY_DIR, chapterId)
+    const entries = await fs.readdir(chapterDir, { withFileTypes: true })
+    const jsonFiles = entries.filter((entry) => entry.isFile() && entry.name.endsWith('.json'))
+
+    const chats = await Promise.all(
+      jsonFiles.map(async (file) => {
+        const chat = await readJsonFile(path.join(chapterDir, file.name))
+        const firstPlayerMsg = Array.isArray(chat.messages)
+          ? chat.messages.find((m) => m.speaker === 'You')
+          : null
+
+        return {
+          chatId: chat.chatId || file.name.replace(/\.json$/, ''),
+          chapterId: chat.chapterId || chapterId,
+          title: firstPlayerMsg?.text || 'New conversation',
+          favour: typeof chat.favour === 'number' ? chat.favour : 20,
+          messageCount: Array.isArray(chat.messages) ? chat.messages.length : 0,
+          updatedAt: chat.updatedAt || null,
+        }
+      }),
+    )
+
+    chats.sort((a, b) => String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')))
+    return res.json({ chats })
+  } catch (err) {
+    if (err.code === 'ENOENT') {
+      return res.json({ chats: [] })
+    }
+    console.error('GET /api/chats/:chapterId failed:', err)
+    return res.status(500).json({ error: 'Failed to list chats' })
+  }
 })
 
 // Load a saved chapter's chat
@@ -299,12 +404,11 @@ app.post('/api/chat', async (req, res) => {
 
     const cleanMessage = message.trim()
     const currentFavour = Number(chat.favour) || 0
-    const askedTopicIds = getAskedTopicIds(dialogue, chat.messages)
     const { topicId, speech, favourChange, source } = resolveReply(
       dialogue,
       cleanMessage,
       currentFavour,
-      askedTopicIds,
+      chat.messages,
     )
     const nextFavour = Math.min(100, Math.max(0, currentFavour + favourChange))
 
@@ -335,6 +439,24 @@ app.post('/api/chat', async (req, res) => {
   } catch (err) {
     console.error('POST /api/chat failed:', err)
     return res.status(500).json({ error: 'Failed to process chat message' })
+  }
+})
+
+// Delete all chats for a chapter
+app.delete('/api/chats/:chapterId', async (req, res) => {
+  const { chapterId } = req.params
+
+  if (!isSafeId(chapterId)) {
+    return res.status(400).json({ error: 'Invalid chapterId' })
+  }
+
+  try {
+    const chapterDir = path.join(CHAT_HISTORY_DIR, chapterId)
+    await fs.rm(chapterDir, { recursive: true, force: true })
+    return res.json({ ok: true })
+  } catch (err) {
+    console.error('DELETE /api/chats/:chapterId failed:', err)
+    return res.status(500).json({ error: 'Failed to delete conversations' })
   }
 })
 
