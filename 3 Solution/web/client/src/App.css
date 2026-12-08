@@ -6,6 +6,15 @@ body,
   overflow: hidden;
 }
 
+/* Shared look for every card on the page: warm parchment, a thin gold edge and a soft shadow */
+:root {
+  --card-background: linear-gradient(180deg, #fffdf6 0%, #f6efe0 100%);
+  --card-border: 1px solid rgba(184, 134, 11, 0.4);
+  --card-shadow: 0 1px 0 rgba(255, 255, 255, 0.8) inset, 0 2px 8px rgba(80, 60, 20, 0.1);
+  --gold-dark: #9a6d1e;
+  --focus-ring: 0 0 0 3px rgba(212, 175, 55, 0.45);
+}
+
 .game-screen {
   display: flex;
   flex-direction: column;
@@ -16,17 +25,62 @@ body,
   box-sizing: border-box;
 }
 
+/* Keyboard users get a clear gold focus ring on everything clickable */
+button:focus-visible,
+a:focus-visible,
+input:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+/* ---------- Top bar ---------- */
 .topbar {
   display: flex;
   justify-content: space-between;
   align-items: center;
   flex-shrink: 0;
-  border: 2px solid transparent;
+  border: var(--card-border);
   border-radius: 12px;
-  padding: 10px 16px;
-  background:
-    linear-gradient(#f0f8ff, #f0f8ff) padding-box,
-    var(--gold-gradient) border-box;
+  padding: 8px 14px;
+  background: var(--card-background);
+  box-shadow: var(--card-shadow);
+}
+
+.wordmark {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  color: var(--primary-text-color);
+  font-size: 0.9rem;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+}
+
+/* Red wax-seal "A", matching Augustus' seal in the speech box and chat log */
+.wordmark-mark {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--imperial-red);
+  color: #f3e7d3;
+  font-size: 0.95rem;
+  letter-spacing: 0;
+  box-shadow: 0 0 0 2px #fffaf0, 0 0 0 3.5px #c9a24a;
+}
+
+.wordmark-divider {
+  color: #c9a24a;
+  margin: 0 2px;
+}
+
+.topbar-caption {
+  margin: 0;
+  font-size: 0.85rem;
+  font-style: italic;
+  color: var(--secondary-text-color);
 }
 
 .game-layout {
@@ -37,6 +91,7 @@ body,
   overflow: hidden;
 }
 
+/* ---------- Side panels ---------- */
 .chapter-panel,
 .chat-panel {
   position: relative;
@@ -45,12 +100,11 @@ body,
   flex-direction: column;
   min-height: 0;
   overflow-y: auto;
-  border: 2px solid transparent;
+  border: var(--card-border);
   border-radius: 12px;
   padding: 14px;
-  background:
-    linear-gradient(#f0f8ff, #f0f8ff) padding-box,
-    var(--gold-gradient) border-box;
+  background: #fbf7ee;
+  box-shadow: var(--card-shadow);
 }
 
 .conversation {
@@ -63,7 +117,7 @@ body,
   /* Fallback for very short windows: scroll rather than hide the replies. */
   overflow-y: auto;
   border: 2px solid transparent;
-  padding: 8px 14px;
+  padding: 4px 6px;
   text-align: center;
 }
 
@@ -72,55 +126,101 @@ body,
   flex: 0 0 auto;
 }
 
+/* ---------- Small buttons (panel toggles, Restart) ---------- */
 .icon-toggle,
 .panel-toggle {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border: 1.5px solid #b8860b;
+  gap: 5px;
+  border: 1px solid rgba(184, 134, 11, 0.55);
   border-radius: 999px;
-  padding: 4px 10px;
-  background:
-    linear-gradient(#fffdf5, #f0f8ff) padding-box,
-    var(--gold-gradient) border-box;
-  color: #1c1917;
+  padding: 5px 12px;
+  background: #fffaf0;
+  color: var(--primary-text-color);
   font-family: Georgia, serif;
   font-weight: 700;
-  font-size: 0.85rem;
+  font-size: 0.8rem;
   cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
 }
 
 .icon-toggle {
   position: absolute;
-  top: 10px;
-  right: 10px;
-  width: 28px;
-  height: 28px;
+  top: 12px;
+  right: 12px;
+  width: 26px;
+  height: 26px;
   padding: 0;
+  font-size: 0.95rem;
 }
 
 .icon-toggle:hover,
 .panel-toggle:hover {
-  background: #fef3c7;
+  background: #fbefcf;
+  border-color: #b8860b;
 }
 
+/* ---------- Chapter heading above the scene ---------- */
+.story-heading {
+  justify-content: space-between;
+  text-align: left;
+}
+
+.story-heading .eyebrow {
+  margin: 0;
+  font-size: 0.7rem;
+  letter-spacing: 0.2em;
+  color: var(--gold-dark);
+}
+
+.story-heading .eyebrow span {
+  color: #c9a24a;
+  margin: 0 4px;
+}
+
+.story-heading h1 {
+  margin: 2px 0 0;
+  font-size: 1.45rem;
+  font-weight: 400;
+  line-height: 1.15;
+}
+
+.day-marker {
+  flex-shrink: 0;
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(184, 134, 11, 0.5);
+  background: #fffaf0;
+  font-size: 0.7rem;
+  letter-spacing: 0.16em;
+  color: var(--secondary-text-color);
+}
+
+/* ---------- Scene ---------- */
 .scene-card {
-  border: 2px solid transparent;
+  position: relative;
+  border: 1px solid rgba(184, 134, 11, 0.55);
   border-radius: 12px;
   overflow: hidden;
   flex: 1;
   min-height: 90px;
   max-height: 180px;
-  background:
-    linear-gradient(#f0f8ff, #f0f8ff) padding-box,
-    var(--gold-gradient) border-box;
+  background: #e9e1cf;
+  box-shadow: var(--card-shadow);
 }
 
-.scene-card {
-  position: relative;
+/* A soft vignette so the scene sits inside its frame */
+.scene-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  box-shadow: inset 0 0 30px rgba(30, 20, 10, 0.25);
 }
 
-/* Temple at dusk fills the card; cropped from the sides on narrow screens. */
+/* Temple fills the card; cropped from the sides on narrow screens. */
 .scene-background {
   position: absolute;
   inset: 0;
@@ -143,23 +243,28 @@ body,
 
 .scene-label {
   position: absolute;
-  top: 8px;
+  z-index: 1;
+  top: 10px;
   left: 10px;
-  padding: 2px 8px;
+  padding: 3px 10px;
   border-radius: 999px;
-  background: rgba(20, 20, 45, 0.55);
+  border: 1px solid rgba(212, 175, 55, 0.6);
+  background: rgba(24, 18, 12, 0.6);
   color: #f3e7d3;
-  font-size: 0.65rem;
-  letter-spacing: 0.14em;
+  font-size: 0.62rem;
+  letter-spacing: 0.18em;
+  backdrop-filter: blur(2px);
 }
 
+/* ---------- Speech, reply and progress cards ---------- */
 .speech-card,
 .reply-section,
-.chat-message,
 .progress-card {
   padding: 10px 12px;
-  border-radius: 10px;
-  background: #f0f8ff;
+  border-radius: 12px;
+  border: var(--card-border);
+  background: var(--card-background);
+  box-shadow: var(--card-shadow);
   flex-shrink: 0;
 }
 
@@ -168,6 +273,40 @@ body,
   align-items: center;
   gap: 12px;
   text-align: left;
+  border-left: 4px solid var(--imperial-red);
+}
+
+/* Augustus' wax seal */
+.speaker-seal {
+  flex: 0 0 38px;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #a52a2a 0%, var(--imperial-red) 70%);
+  color: #f3e7d3;
+  font-size: 1.05rem;
+  font-weight: 700;
+  box-shadow: 0 0 0 2px #fffaf0, 0 0 0 3.5px #c9a24a, 0 2px 4px rgba(60, 20, 10, 0.3);
+}
+
+.speech-header .eyebrow {
+  font-size: 0.68rem;
+  letter-spacing: 0.2em;
+  color: var(--imperial-red);
+  font-weight: 700;
+}
+
+.reply-section {
+  text-align: left;
+}
+
+.reply-section > .eyebrow {
+  margin: 0 0 8px;
+  font-size: 0.68rem;
+  letter-spacing: 0.2em;
+  color: var(--secondary-text-color);
 }
 
 .chapter-list {
@@ -186,17 +325,18 @@ body,
   padding: 10px 12px;
   border-radius: 10px;
   text-decoration: none;
-  color: #1c1917;
+  color: var(--primary-text-color);
   background: #ffffff;
-  border: 1px solid #cbd5e1;
+  border: 1px solid #e5ded0;
 }
 
-.chapter-link span {
+.chapter-text {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   text-align: left;
   flex: 1;
+  min-width: 0;
 }
 
 .chapter-link.is-current {
@@ -204,13 +344,22 @@ body,
   background: #fffdf5;
 }
 
+/* ---------- Typed reply ---------- */
 .custom-reply {
   display: flex;
   align-items: center;
   padding: 4px 4px 4px 16px;
   border-radius: 999px;
-  border: 2px solid #b8860b;
+  border: 1px solid rgba(184, 134, 11, 0.6);
   background: #ffffff;
+  box-shadow: inset 0 1px 2px rgba(80, 60, 20, 0.08);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+/* The whole pill lights up while typing */
+.custom-reply:focus-within {
+  border-color: #b8860b;
+  box-shadow: var(--focus-ring);
 }
 
 .custom-reply input {
@@ -219,23 +368,39 @@ body,
   border: none;
   outline: none;
   background: transparent;
-  color: #1c1917;
+  color: var(--primary-text-color);
+  font-family: Georgia, serif;
   font-size: 0.95rem;
+}
+
+.custom-reply input:focus-visible {
+  box-shadow: none;
+}
+
+.custom-reply input::placeholder {
+  color: #a39684;
+  font-style: italic;
 }
 
 .custom-reply button {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 8px 16px;
+  padding: 8px 18px;
   border-radius: 999px;
-  border: 1px solid #b8860b;
+  border: 1px solid #aa7c11;
   background: var(--gold-gradient);
-  color: #1c1917;
+  color: #fffaf0;
   font-family: Georgia, serif;
   font-weight: 700;
+  text-shadow: 0 1px 1px rgba(80, 50, 0, 0.35);
   cursor: pointer;
   flex-shrink: 0;
+  transition: filter 0.15s ease;
+}
+
+.custom-reply button:not(:disabled):hover {
+  filter: brightness(1.08);
 }
 
 .custom-reply button:disabled {
@@ -243,6 +408,7 @@ body,
   cursor: not-allowed;
 }
 
+/* ---------- Suggested questions ---------- */
 .suggested-replies {
   display: flex;
   flex-direction: column;
@@ -255,18 +421,53 @@ body,
   align-items: center;
   gap: 10px;
   width: 100%;
-  padding: 10px 14px;
+  padding: 9px 12px;
   border-radius: 10px;
-  border: 1.5px solid #cbd5e1;
+  border: 1px solid #e5ded0;
   background: #ffffff;
-  color: #1c1917;
+  color: var(--primary-text-color);
+  font-family: Georgia, serif;
+  font-size: 0.92rem;
   text-align: left;
   cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
 }
 
-.suggested-replies button:hover {
+.suggested-replies button:not(:disabled):hover {
   border-color: #b8860b;
   background: #fffdf5;
+  transform: translateY(-1px);
+  box-shadow: 0 3px 8px rgba(80, 60, 20, 0.12);
+}
+
+.suggested-replies button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+/* Numbered gold badge on each suggestion */
+.reply-key {
+  flex: 0 0 24px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1px solid #c9a24a;
+  background: #fbf2d8;
+  color: var(--gold-dark);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.reply-arrow {
+  flex-shrink: 0;
+  color: #b8860b;
+  transition: transform 0.15s ease;
+}
+
+.suggested-replies button:not(:disabled):hover .reply-arrow {
+  transform: translate(2px, -2px);
 }
 
 .panel-heading,
@@ -312,6 +513,10 @@ body,
     gap: 8px;
   }
 
+  .topbar-caption {
+    display: none;
+  }
+
   .side-panel {
     display: none;
   }
@@ -320,6 +525,7 @@ body,
     display: flex;
   }
 }
+
 /* Scene + favour pillar */
 .scene-row {
   display: flex;
@@ -352,6 +558,7 @@ body,
   height: 2.8em;
   line-height: 1.4;
   overflow-y: auto;
+  font-size: 1rem;
 }
 
 .favour-feedback {
@@ -378,18 +585,17 @@ body,
   align-items: center;
   gap: 4px;
   padding: 8px 6px;
-  border: 2px solid transparent;
+  border: var(--card-border);
   border-radius: 12px;
-  background:
-    linear-gradient(#f0f8ff, #f0f8ff) padding-box,
-    var(--gold-gradient) border-box;
+  background: var(--card-background);
+  box-shadow: var(--card-shadow);
   box-sizing: border-box;
 }
 
 .favour-value {
   font-family: Georgia, serif;
   font-size: 1.4rem;
-  color: #1c1917;
+  color: var(--gold-dark);
   line-height: 1;
 }
 
@@ -458,9 +664,10 @@ body,
 }
 
 .favour-label {
-  color: #b8860b;
-  letter-spacing: 0.12em;
-  font-size: 0.75rem;
+  color: var(--gold-dark);
+  letter-spacing: 0.2em;
+  font-size: 0.68rem;
+  font-weight: 700;
 }
 
 .favour-rank {
@@ -474,8 +681,9 @@ body,
 }
 
 .favour-next {
-  font-size: 0.7rem;
-  color: #57534e;
+  font-size: 0.68rem;
+  line-height: 1.3;
+  color: var(--secondary-text-color);
 }
 
 @media (max-width: 700px) {
@@ -499,19 +707,6 @@ body,
 .panel-toggle:disabled {
   opacity: 0.5;
   cursor: not-allowed;
-}
-
-/* Shown in place of the reply box once a chapter's questions are done */
-.chapter-complete {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-  text-align: center;
-}
-
-.chapter-complete p {
-  margin: 0;
 }
 
 .chapter-continue {
@@ -615,4 +810,640 @@ body,
   .chapter-transition {
     pointer-events: none;
   }
+}
+
+/* Letter-by-letter speech (TypewriterText.jsx) */
+.speech-text.is-typing {
+  cursor: pointer;
+}
+
+.typewriter-hidden {
+  visibility: hidden;
+}
+
+/* Hidden on screen but still read by screen readers */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ---------- Side panels: shared ---------- */
+.side-panel .eyebrow {
+  margin: 0;
+  font-size: 0.68rem;
+  letter-spacing: 0.16em;
+  color: var(--secondary-text-color);
+}
+
+.side-panel h2 {
+  margin: 2px 0 0;
+  font-size: 1.25rem;
+  color: var(--imperial-red);
+}
+
+.panel-heading {
+  padding-bottom: 10px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid rgba(184, 134, 11, 0.35);
+}
+
+.panel-footnote {
+  margin: auto 0 0;
+  padding-top: 12px;
+  font-size: 0.75rem;
+  font-style: italic;
+  text-align: center;
+  color: var(--secondary-text-color);
+}
+
+/* ---------- Chapter progress ---------- */
+.progress-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid rgba(184, 134, 11, 0.4);
+  background: linear-gradient(180deg, #fffdf6 0%, #f6efe0 100%);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.8) inset, 0 2px 6px rgba(80, 60, 20, 0.08);
+}
+
+.progress-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.progress-title {
+  margin: 2px 0 0;
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+
+.progress-percent {
+  font-size: 1.6rem;
+  line-height: 1;
+  font-weight: 400;
+  color: #9a6d1e;
+}
+
+.progress-segments {
+  display: flex;
+  gap: 4px;
+}
+
+.progress-segment {
+  flex: 1;
+  height: 8px;
+  border-radius: 2px;
+  background: #e6dcc6;
+  box-shadow: inset 0 1px 1px rgba(80, 60, 20, 0.15);
+  transition: background 0.4s ease;
+}
+
+.progress-segment.is-filled {
+  background: var(--gold-gradient);
+  box-shadow: 0 0 4px rgba(212, 175, 55, 0.45);
+}
+
+/* The next question to be asked gently pulses */
+.progress-segment.is-next {
+  animation: segment-pulse 1.8s ease-in-out infinite;
+}
+
+@keyframes segment-pulse {
+  0%, 100% { background: #e6dcc6; }
+  50% { background: #efdca5; }
+}
+
+.progress-caption {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--secondary-text-color);
+}
+
+.progress-card.is-complete .progress-caption {
+  color: #3f5f3a;
+  font-weight: 700;
+}
+
+/* ---------- Chapter list ---------- */
+.chapter-navigation {
+  margin-top: 14px;
+}
+
+.chapter-link {
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.chapter-text strong {
+  font-size: 0.92rem;
+}
+
+.chapter-text small {
+  font-size: 0.75rem;
+  color: var(--secondary-text-color);
+}
+
+.chapter-number {
+  flex: 0 0 30px;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 1.5px solid #b8a27a;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #6b5e4f;
+  background: #faf6ec;
+}
+
+.chapter-link.is-current {
+  border-left: 4px solid #b8860b;
+  box-shadow: 0 2px 6px rgba(80, 60, 20, 0.1);
+}
+
+.chapter-link.is-current .chapter-number {
+  border-color: transparent;
+  background: var(--gold-gradient);
+  color: #fff;
+}
+
+.chapter-link.is-done .chapter-number {
+  border-color: #3f5f3a;
+  color: #3f5f3a;
+}
+
+.chapter-link.is-locked {
+  opacity: 0.55;
+  background: #f7f5f0;
+  cursor: default;
+}
+
+.chapter-status,
+.lock-icon {
+  flex: 0 0 auto;
+  font-size: 0.8rem;
+}
+
+.chapter-status {
+  color: #b8860b;
+}
+
+.chapter-status.is-done {
+  color: #3f5f3a;
+  font-weight: 700;
+}
+
+.lock-icon {
+  color: #8a8172;
+}
+
+/* ---------- Chat log ---------- */
+.chat-history {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.chat-exchange {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-bottom: 14px;
+  border-bottom: 1px dashed rgba(184, 134, 11, 0.3);
+}
+
+.chat-exchange:last-child {
+  border-bottom: none;
+}
+
+.chat-exchange.is-latest {
+  animation: chat-enter 0.35s ease-out;
+}
+
+@keyframes chat-enter {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.chat-exchange-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 0.65rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--secondary-text-color);
+}
+
+.chat-latest-tag {
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--gold-gradient);
+  color: #fff;
+  letter-spacing: 0.08em;
+  font-size: 0.6rem;
+}
+
+.chat-bubble {
+  margin: 0;
+  padding: 8px 11px;
+  font-size: 0.85rem;
+  line-height: 1.45;
+  text-align: left;
+}
+
+.chat-bubble.from-player {
+  align-self: flex-end;
+  max-width: 85%;
+  border-radius: 12px 12px 2px 12px;
+  background: #f5e6c4;
+  border: 1px solid #e2c98f;
+}
+
+.chat-answer {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.chat-seal {
+  flex: 0 0 22px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin-top: 2px;
+  border-radius: 50%;
+  background: var(--imperial-red);
+  color: #f3e7d3;
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.chat-bubble.from-augustus {
+  flex: 1;
+  border-radius: 2px 12px 12px 12px;
+  background: #ffffff;
+  border: 1px solid #e5ded0;
+}
+
+.chat-favour {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 0 6px;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  white-space: nowrap;
+  color: #fff;
+}
+
+.chat-favour.is-positive {
+  background: #3f5f3a;
+}
+
+.chat-favour.is-negative {
+  background: #8b2c22;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .progress-segment.is-next,
+  .chat-exchange.is-latest {
+    animation: none;
+  }
+}
+
+/* ---------- Revisiting chapters ---------- */
+/* Unlocked chapters are buttons; reset the browser's button look so they match the old rows */
+button.chapter-link {
+  width: 100%;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+button.chapter-link:not(:disabled):hover {
+  border-color: #b8860b;
+  background: #fffdf5;
+}
+
+button.chapter-link:disabled {
+  cursor: default;
+}
+
+/* ---------- Optional chapter completion ---------- */
+.chapter-complete-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+  padding: 8px 8px 8px 12px;
+  border-radius: 10px;
+  border: 1px solid #c9a24a;
+  background: linear-gradient(90deg, #fbf2d8 0%, #fffaf0 100%);
+  text-align: left;
+  font-size: 0.85rem;
+  animation: chat-enter 0.35s ease-out;
+}
+
+.chapter-complete-banner p {
+  margin: 0;
+}
+
+.chapter-complete-banner .chapter-continue {
+  flex-shrink: 0;
+  padding: 6px 14px;
+  font-size: 0.85rem;
+}
+
+.chapter-continue:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ---------- Questions already asked ---------- */
+.reply-text {
+  flex: 1;
+}
+
+.suggested-replies button.is-asked {
+  border-style: dashed;
+  background: #faf8f3;
+  color: var(--secondary-text-color);
+}
+
+.reply-asked {
+  flex-shrink: 0;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #ece6d8;
+  color: #6b5e4f;
+  font-size: 0.7rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chapter-complete-banner {
+    animation: none;
+  }
+}
+
+/* Chapter done, but the next one needs more favour */
+.chapter-complete-banner.is-blocked {
+  border-color: rgba(128, 24, 24, 0.45);
+  background: linear-gradient(90deg, #f8e4dc 0%, #fff7f2 100%);
+}
+
+/* ---------- Endings ---------- */
+/* The page stays visible behind a dark veil; Augustus' scene is enlarged in front of it */
+.ending-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 110;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3vh 3vw;
+  background: rgba(14, 10, 6, 0.62);
+  animation: ending-fade-in 1s ease-out;
+}
+
+/* Exile gets a faint red tint in the veil */
+.ending-screen.is-exile {
+  background: rgba(40, 8, 6, 0.62);
+}
+
+.ending-stage {
+  display: flex;
+  flex-direction: column;
+  width: min(1100px, 90vw);
+  height: min(860px, 88vh);
+  border-radius: 16px;
+  border: 2px solid #c9a24a;
+  overflow: hidden;
+  background: #16110b;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
+  animation: ending-rise 1s ease-out;
+}
+
+/* The scene takes whatever height the text leaves */
+.ending-scene {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.ending-background {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 60%;
+}
+
+.ending-portrait {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  height: 94%;
+  max-width: 60%;
+  object-fit: contain;
+  object-position: bottom;
+  filter: drop-shadow(0 6px 16px rgba(20, 15, 40, 0.55));
+}
+
+/* Guards stand either side, slightly behind and smaller than Augustus */
+.ending-guard {
+  position: absolute;
+  bottom: 0;
+  height: 86%;
+  max-width: 34%;
+  object-fit: contain;
+  object-position: bottom;
+  filter: brightness(0.92) drop-shadow(0 6px 14px rgba(0, 0, 0, 0.5));
+  animation: guard-step-in 1.2s ease-out 0.4s both;
+}
+
+.ending-guard.is-left {
+  left: 4%;
+}
+
+.ending-guard.is-right {
+  right: 4%;
+}
+
+/* Dark text panel under the scene so the words are always easy to read */
+.ending-text {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 18px 28px 22px;
+  border-top: 1px solid rgba(201, 162, 74, 0.6);
+  background: linear-gradient(180deg, #221a10 0%, #16110b 100%);
+  color: #f3e7d3;
+  text-align: center;
+}
+
+.ending-text p,
+.ending-text h2 {
+  margin: 0;
+}
+
+.ending-eyebrow {
+  font-size: 0.75rem;
+  letter-spacing: 0.4em;
+  color: #d4a64a;
+}
+
+.ending-screen.is-exile .ending-eyebrow {
+  color: #e08a7c;
+}
+
+.ending-title {
+  font-family: Georgia, serif;
+  font-size: clamp(1.6rem, 4vw, 2.4rem);
+  font-weight: 400;
+  color: #fbf3e2;
+}
+
+/* Augustus' closing words, typed out like his other lines */
+.ending-speech {
+  max-width: 760px;
+  font-family: Georgia, serif;
+  font-style: italic;
+  font-size: 1.05rem;
+  line-height: 1.55;
+  color: #f1e6cf;
+}
+
+.ending-standing {
+  font-size: 0.85rem;
+  color: #c9bb9c;
+}
+
+.ending-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.ending-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 18px;
+  border-radius: 999px;
+  border: 1px solid rgba(212, 175, 55, 0.7);
+  background: transparent;
+  color: #f3e7d3;
+  font-family: Georgia, serif;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.ending-button:hover {
+  background: rgba(212, 175, 55, 0.15);
+}
+
+.ending-button.is-primary {
+  border-color: #aa7c11;
+  background: var(--gold-gradient);
+  color: #fffaf0;
+  text-shadow: 0 1px 1px rgba(80, 50, 0, 0.35);
+}
+
+@keyframes ending-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes ending-rise {
+  from { opacity: 0; transform: translateY(16px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes guard-step-in {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (max-width: 700px) {
+  .ending-stage {
+    width: 96vw;
+    height: 92vh;
+  }
+
+  .ending-text {
+    padding: 14px 16px 18px;
+  }
+
+  .ending-speech {
+    font-size: 0.95rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ending-screen,
+  .ending-stage,
+  .ending-guard {
+    animation: none;
+  }
+}
+
+/* Shown in place of the reply box once the story has ended */
+.story-ended {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+}
+
+.story-ended p {
+  margin: 0;
+}
+
+.story-ended-title {
+  font-size: 1.2rem;
+  color: var(--imperial-red);
+}
+
+.story-ended-actions {
+  display: flex;
+  gap: 10px;
+}
+
+
+/* A chapter closed for good because its favour requirement can no longer be met */
+.chapter-link.is-skipped strong {
+  text-decoration: line-through;
+  text-decoration-color: rgba(128, 24, 24, 0.6);
+}
+
+.chapter-link.is-skipped .lock-icon {
+  color: var(--imperial-red);
 }

@@ -1,0 +1,528 @@
+{
+  "chapterId": "chapter-3",
+  "title": "The House of Augustus",
+  "openingLine": "You have earned my trust. Come, sit. Here in my house on the Palatine, I am not the princeps, only a man.",
+  "suggestedReplies": [
+    {
+      "text": "What is Livia like?",
+      "topicId": "q3-livia",
+      "tone": "raise"
+    },
+    {
+      "text": "How did you meet Livia?",
+      "topicId": "q3-livia-meet",
+      "tone": "raise"
+    },
+    {
+      "text": "Who did you hope would succeed you?",
+      "topicId": "q3-succession",
+      "tone": "raise"
+    },
+    {
+      "text": "What happened to Gaius and Lucius?",
+      "topicId": "q3-gaius-lucius",
+      "tone": "raise"
+    },
+    {
+      "text": "Tell me about Marcellus.",
+      "topicId": "q3-marcellus",
+      "tone": "raise"
+    },
+    {
+      "text": "Why did you choose Tiberius in the end?",
+      "topicId": "q3-tiberius",
+      "tone": "raise"
+    },
+    {
+      "text": "How did you feel when Agrippa died?",
+      "topicId": "q3-agrippa-death",
+      "tone": "raise"
+    },
+    {
+      "text": "Were you ever close to death?",
+      "topicId": "q3-near-death",
+      "tone": "raise"
+    },
+    {
+      "text": "Do you ever relax?",
+      "topicId": "q3-relax",
+      "tone": "raise"
+    },
+    {
+      "text": "What is the hardest part of ruling?",
+      "topicId": "q3-hardest",
+      "tone": "raise"
+    },
+    {
+      "text": "Didn't you steal Livia from her husband?",
+      "topicId": "q3-livia-steal",
+      "tone": "lower"
+    },
+    {
+      "text": "People say Livia is the real ruler of Rome.",
+      "topicId": "q3-livia-ruler",
+      "tone": "lower"
+    },
+    {
+      "text": "Did Livia poison your heirs?",
+      "topicId": "q3-livia-poison",
+      "tone": "lower"
+    },
+    {
+      "text": "Wasn't Tiberius your last choice?",
+      "topicId": "q3-tiberius-last",
+      "tone": "lower"
+    },
+    {
+      "text": "Didn't you force Tiberius to divorce a wife he loved?",
+      "topicId": "q3-divorce",
+      "tone": "lower"
+    },
+    {
+      "text": "Why did Tiberius run away to Rhodes?",
+      "topicId": "q3-rhodes",
+      "tone": "lower"
+    },
+    {
+      "text": "Why did you exile your grandson Agrippa Postumus?",
+      "topicId": "q3-postumus",
+      "tone": "lower"
+    },
+    {
+      "text": "Did you only marry Julia to Agrippa for heirs?",
+      "topicId": "q3-julia-agrippa",
+      "tone": "lower"
+    },
+    {
+      "text": "Is it true you hide when it thunders?",
+      "topicId": "q3-thunder",
+      "tone": "lower"
+    },
+    {
+      "text": "If ruling is such a burden, why not give the power back?",
+      "topicId": "q3-give-back",
+      "tone": "lower"
+    }
+  ],
+  "topics": [
+    {
+      "id": "q3-livia",
+      "minScore": 3,
+      "hint": "my wife Livia",
+      "keywords": [
+        { "word": "livia", "weight": 3 },
+        { "word": "wife", "weight": 3 },
+        { "word": "empress", "weight": 2 }
+      ],
+      "responses": {
+        "mid": {
+          "reply": "My wife of fifty years and my wisest counsellor. For important matters, I write down what I wish to say to her first, so I say it well.",
+          "favourChange": 5
+        }
+      }
+    },
+    {
+      "id": "q3-livia-meet",
+      "minScore": 3,
+      "hint": "how I met Livia",
+      "keywords": [
+        { "word": "meet", "weight": 3 },
+        { "word": "met", "weight": 3 },
+        { "word": "love", "weight": 2 },
+        { "word": "fall in love", "weight": 3 },
+        { "word": "fell in love", "weight": 3 },
+        { "word": "livia", "weight": 1 }
+      ],
+      "responses": {
+        "mid": {
+          "reply": "She was married to another man and carrying his child when I met her. He stepped aside. Some still whisper about it, but I have never regretted it.",
+          "favourChange": 5
+        }
+      }
+    },
+    {
+      "id": "q3-succession",
+      "minScore": 3,
+      "hint": "my heirs",
+      "keywords": [
+        { "word": "succeed", "weight": 3 },
+        { "word": "successor", "weight": 3 },
+        { "word": "succession", "weight": 3 },
+        { "word": "heir", "weight": 3 },
+        { "word": "heirs", "weight": 3 },
+        { "word": "after you", "weight": 2 },
+        { "word": "next", "weight": 1 }
+      ],
+      "responses": {
+        "mid": {
+          "reply": "My grandsons, Gaius and Lucius. I adopted them as my sons and taught them to read and swim myself.",
+          "favourChange": 5
+        }
+      }
+    },
+    {
+      "id": "q3-gaius-lucius",
+      "minScore": 3,
+      "hint": "Gaius and Lucius",
+      "keywords": [
+        { "word": "gaius", "weight": 3 },
+        { "word": "lucius", "weight": 3 },
+        { "word": "grandsons", "weight": 3 },
+        { "word": "grandson", "weight": 2 },
+        { "word": "grandchildren", "weight": 3 }
+      ],
+      "responses": {
+        "mid": {
+          "reply": "Lucius fell ill in Massilia. Gaius died of a wound in the East. Within two years both were gone. Fortune gave me everything but heirs.",
+          "favourChange": 5
+        }
+      }
+    },
+    {
+      "id": "q3-marcellus",
+      "minScore": 3,
+      "hint": "Marcellus",
+      "keywords": [
+        { "word": "marcellus", "weight": 3 },
+        { "word": "nephew", "weight": 3 },
+        { "word": "virgil", "weight": 3 },
+        { "word": "poem", "weight": 2 },
+        { "word": "verses", "weight": 2 }
+      ],
+      "responses": {
+        "mid": {
+          "reply": "My sister's son, married to my daughter. He was nineteen when fever took him. When Virgil read his verses on Marcellus aloud, my sister fainted.",
+          "favourChange": 5
+        }
+      }
+    },
+    {
+      "id": "q3-tiberius",
+      "minScore": 3,
+      "hint": "Tiberius",
+      "keywords": [
+        { "word": "tiberius", "weight": 3 },
+        { "word": "stepson", "weight": 3 },
+        { "word": "choose", "weight": 2 },
+        { "word": "chose", "weight": 2 },
+        { "word": "chosen", "weight": 2 },
+        { "word": "choice", "weight": 1 }
+      ],
+      "responses": {
+        "mid": {
+          "reply": "He is a proven general and Livia's son. Rome needs a steady hand, not a charming one.",
+          "favourChange": 5
+        }
+      }
+    },
+    {
+      "id": "q3-agrippa-death",
+      "minScore": 3,
+      "hint": "Agrippa's death",
+      "keywords": [
+        { "word": "agrippa", "weight": 2 },
+        { "word": "died", "weight": 2 },
+        { "word": "death", "weight": 1 },
+        { "word": "funeral", "weight": 3 },
+        { "word": "mourn", "weight": 3 },
+        { "word": "grief", "weight": 3 },
+        { "word": "miss", "weight": 2 },
+        { "word": "about agrippa", "weight": 3 }
+      ],
+      "responses": {
+        "mid": {
+          "reply": "I spoke at his funeral and laid him in my own tomb. Rome lost a general. I lost a brother in all but blood.",
+          "favourChange": 5
+        }
+      }
+    },
+    {
+      "id": "q3-near-death",
+      "minScore": 3,
+      "hint": "my brush with death",
+      "keywords": [
+        { "word": "close to death", "weight": 3 },
+        { "word": "nearly die", "weight": 3 },
+        { "word": "nearly died", "weight": 3 },
+        { "word": "almost die", "weight": 3 },
+        { "word": "almost died", "weight": 3 },
+        { "word": "ill", "weight": 3 },
+        { "word": "illness", "weight": 3 },
+        { "word": "sick", "weight": 3 },
+        { "word": "doctor", "weight": 3 },
+        { "word": "musa", "weight": 3 },
+        { "word": "signet", "weight": 3 },
+        { "word": "ring", "weight": 2 }
+      ],
+      "responses": {
+        "mid": {
+          "reply": "Once, I was so ill that I handed my signet ring to Agrippa. My doctor saved me with cold baths, of all things.",
+          "favourChange": 5
+        }
+      }
+    },
+    {
+      "id": "q3-relax",
+      "minScore": 3,
+      "hint": "how I relax",
+      "keywords": [
+        { "word": "relax", "weight": 3 },
+        { "word": "fun", "weight": 3 },
+        { "word": "hobby", "weight": 3 },
+        { "word": "hobbies", "weight": 3 },
+        { "word": "dice", "weight": 3 },
+        { "word": "gamble", "weight": 3 },
+        { "word": "gambling", "weight": 3 },
+        { "word": "leisure", "weight": 3 },
+        { "word": "free time", "weight": 3 },
+        { "word": "games", "weight": 2 }
+      ],
+      "responses": {
+        "mid": {
+          "reply": "I play dice, and I'm not ashamed of it. I even give my dinner guests money to bet with.",
+          "favourChange": 5
+        }
+      }
+    },
+    {
+      "id": "q3-hardest",
+      "minScore": 3,
+      "hint": "the burden of ruling",
+      "keywords": [
+        { "word": "hardest", "weight": 3 },
+        { "word": "hard", "weight": 2 },
+        { "word": "difficult", "weight": 3 },
+        { "word": "burden", "weight": 2 },
+        { "word": "ruling", "weight": 2 },
+        { "word": "being emperor", "weight": 3 },
+        { "word": "worst", "weight": 2 },
+        { "word": "stress", "weight": 3 },
+        { "word": "tired", "weight": 2 }
+      ],
+      "responses": {
+        "mid": {
+          "reply": "Every letter, petition and plot lands on my desk. Men who smiled at me in the Senate have plotted my death.",
+          "favourChange": 5
+        }
+      }
+    },
+    {
+      "id": "q3-livia-steal",
+      "minScore": 3,
+      "keywords": [
+        { "word": "steal", "weight": 3 },
+        { "word": "stole", "weight": 3 },
+        { "word": "stolen", "weight": 3 },
+        { "word": "husband", "weight": 2 },
+        { "word": "took her", "weight": 3 },
+        { "word": "affair", "weight": 3 },
+        { "word": "pregnant", "weight": 2 },
+        { "word": "livia", "weight": 1 },
+        { "word": "wife", "weight": 1 }
+      ],
+      "responses": {
+        "mid": {
+          "reply": "Choose your words. Her husband gave her away at our wedding himself.",
+          "favourChange": -5
+        }
+      }
+    },
+    {
+      "id": "q3-livia-ruler",
+      "minScore": 3,
+      "keywords": [
+        { "word": "real ruler", "weight": 3 },
+        { "word": "real power", "weight": 3 },
+        { "word": "in charge", "weight": 3 },
+        { "word": "power behind", "weight": 3 },
+        { "word": "controls you", "weight": 3 },
+        { "word": "control", "weight": 2 },
+        { "word": "rules", "weight": 1 },
+        { "word": "livia", "weight": 1 }
+      ],
+      "responses": {
+        "mid": {
+          "reply": "Livia advises. I decide. Repeat that gossip outside these walls and see where it gets you.",
+          "favourChange": -5
+        }
+      }
+    },
+    {
+      "id": "q3-livia-poison",
+      "minScore": 3,
+      "keywords": [
+        { "word": "poison", "weight": 3 },
+        { "word": "poisoned", "weight": 3 },
+        { "word": "murder", "weight": 3 },
+        { "word": "murdered", "weight": 3 },
+        { "word": "kill", "weight": 2 },
+        { "word": "killed", "weight": 2 },
+        { "word": "livia", "weight": 1 },
+        { "word": "gaius", "weight": 1 },
+        { "word": "lucius", "weight": 1 },
+        { "word": "heirs", "weight": 1 }
+      ],
+      "responses": {
+        "mid": {
+          "reply": "Slander from jealous mouths. Speak of my wife that way again and this conversation is over.",
+          "favourChange": -5
+        }
+      }
+    },
+    {
+      "id": "q3-tiberius-last",
+      "minScore": 3,
+      "keywords": [
+        { "word": "last choice", "weight": 3 },
+        { "word": "second choice", "weight": 3 },
+        { "word": "first choice", "weight": 3 },
+        { "word": "second best", "weight": 3 },
+        { "word": "backup", "weight": 3 },
+        { "word": "last resort", "weight": 3 },
+        { "word": "tiberius", "weight": 2 }
+      ],
+      "responses": {
+        "mid": {
+          "reply": "He was not my first choice. He is my choice. That is all Rome needs to know.",
+          "favourChange": -5
+        }
+      }
+    },
+    {
+      "id": "q3-divorce",
+      "minScore": 3,
+      "keywords": [
+        { "word": "divorce", "weight": 3 },
+        { "word": "divorced", "weight": 3 },
+        { "word": "vipsania", "weight": 3 },
+        { "word": "wife he loved", "weight": 3 },
+        { "word": "force", "weight": 1 },
+        { "word": "tiberius", "weight": 1 }
+      ],
+      "responses": {
+        "mid": {
+          "reply": "Vipsania was a good wife, but Rome needed him married to Julia. Duty comes before love, for him as for me.",
+          "favourChange": -5
+        }
+      }
+    },
+    {
+      "id": "q3-rhodes",
+      "minScore": 3,
+      "keywords": [
+        { "word": "rhodes", "weight": 3 },
+        { "word": "ran away", "weight": 3 },
+        { "word": "run away", "weight": 3 },
+        { "word": "sulk", "weight": 3 },
+        { "word": "sulked", "weight": 3 },
+        { "word": "left rome", "weight": 3 },
+        { "word": "tiberius", "weight": 1 },
+        { "word": "leave rome", "weight": 3 },
+        { "word": "leaving rome", "weight": 3 }
+      ],
+      "responses": {
+        "mid": {
+          "reply": "He sulked like a child when I favoured my grandsons. A Roman does not abandon his post.",
+          "favourChange": -5
+        }
+      }
+    },
+    {
+      "id": "q3-postumus",
+      "minScore": 3,
+      "keywords": [
+        { "word": "postumus", "weight": 3 },
+        { "word": "exile", "weight": 3 },
+        { "word": "exiled", "weight": 3 },
+        { "word": "banish", "weight": 2 },
+        { "word": "banished", "weight": 2 },
+        { "word": "violent", "weight": 2 },
+        { "word": "brute", "weight": 3 },
+        { "word": "grandson", "weight": 1 }
+      ],
+      "responses": {
+        "mid": {
+          "reply": "He was violent and unfit to rule. I will not hand Rome to a brute, even one of my own blood.",
+          "favourChange": -5
+        }
+      }
+    },
+    {
+      "id": "q3-julia-agrippa",
+      "minScore": 3,
+      "keywords": [
+        { "word": "julia", "weight": 2 },
+        { "word": "daughter", "weight": 2 },
+        { "word": "for heirs", "weight": 3 },
+        { "word": "marry", "weight": 2 },
+        { "word": "married", "weight": 1 },
+        { "word": "marriage", "weight": 2 },
+        { "word": "agrippa", "weight": 1 }
+      ],
+      "responses": {
+        "mid": {
+          "reply": "Agrippa deserved the highest honour I could give. That it also secured Rome's future was wisdom, not cruelty.",
+          "favourChange": -5
+        }
+      }
+    },
+    {
+      "id": "q3-thunder",
+      "minScore": 3,
+      "keywords": [
+        { "word": "thunder", "weight": 3 },
+        { "word": "thunders", "weight": 3 },
+        { "word": "thunderstorm", "weight": 3 },
+        { "word": "lightning", "weight": 3 },
+        { "word": "storm", "weight": 2 },
+        { "word": "storms", "weight": 2 },
+        { "word": "afraid", "weight": 2 },
+        { "word": "scared", "weight": 2 },
+        { "word": "fear", "weight": 2 }
+      ],
+      "responses": {
+        "mid": {
+          "reply": "Lightning once killed the slave carrying a torch in front of me. You would be careful too.",
+          "favourChange": -5
+        }
+      }
+    },
+    {
+      "id": "q3-give-back",
+      "minScore": 3,
+      "keywords": [
+        { "word": "give back", "weight": 3 },
+        { "word": "power back", "weight": 3 },
+        { "word": "step down", "weight": 3 },
+        { "word": "resign", "weight": 3 },
+        { "word": "retire", "weight": 3 },
+        { "word": "abdicate", "weight": 3 },
+        { "word": "give up", "weight": 3 },
+        { "word": "burden", "weight": 1 }
+      ],
+      "responses": {
+        "mid": {
+          "reply": "I did, and the Senate begged me to stay. Would you have Rome fall back into civil war?",
+          "favourChange": -5
+        }
+      }
+    }
+  ],
+  "fallbacks": {
+    "low": {
+      "reply": "Speak plainly, or waste no more of the Princeps' time.",
+      "favourChange": -2,
+      "source": "Suetonius, Life of Augustus, 51"
+    },
+    "mid": {
+      "reply": "An interesting question. In Rome, every answer carries a consequence.",
+      "favourChange": 0,
+      "source": "Cassius Dio, Roman History, 53.11"
+    },
+    "high": {
+      "reply": "Even when your words stray from statecraft, I value your candour. What else weighs on your mind?",
+      "favourChange": 1,
+      "source": "Suetonius, Life of Augustus, 53"
+    }
+  }
+}

@@ -10,6 +10,40 @@ const PORT = 3001
 const DATA_DIR = path.resolve('data')
 const DIALOGUE_DIR = path.join(DATA_DIR, 'dialogue')
 const CHAT_HISTORY_DIR = path.join(DATA_DIR, 'chat-history')
+// One file per player holding their favour. The server is the only thing that changes it, so it
+// can't be edited from the browser.
+const PLAYER_DIR = path.join(DATA_DIR, 'players')
+
+// The story's chapters in order, and how many questions complete one. A chapter unlocks once
+// the one before it has this many questions asked.
+const CHAPTER_IDS = ['chapter-1', 'chapter-2', 'chapter-3', 'chapter-4']
+const CHAPTER_LENGTH = 10
+// Extra conditions for unlocking a chapter, on top of finishing the one before it
+const CHAPTER_REQUIREMENTS = {
+  'chapter-3': { minFavour: 50 },
+}
+
+// Endings. The story ends after all of the final chapter's questions have been asked, with an
+// ending chosen by favour. It also ends early, in exile, if favour sits at 0% for
+// ZERO_FAVOUR_LIMIT questions in a row. Ending text lives in data/endings.json.
+const ENDINGS_PATH = path.join(DATA_DIR, 'endings.json')
+const FINAL_CHAPTER_ID = CHAPTER_IDS.at(-1)
+const ZERO_FAVOUR_LIMIT = 5
+const LOW_ENDING_BELOW = 20
+const HIGH_ENDING_FROM = 80
+
+function chooseEnding(favour) {
+  if (favour < LOW_ENDING_BELOW) return 'exile'
+  if (favour >= HIGH_ENDING_FROM) return 'friend'
+  return 'citizen'
+}
+
+async function describeEnding(endingId) {
+  if (!endingId) return null
+  const endings = await readJsonFile(ENDINGS_PATH)
+  return { id: endingId, ...endings[endingId] }
+}
+const STARTING_FAVOUR = 20
 
 app.use(cors())
 app.use(express.json())
@@ -35,7 +69,7 @@ async function readJsonFile(filePath) {
 }
 
 // Create the start chat if there is no file saved yet
-// startingFavour carries the player's favour over from the previous chapter
+// startingFavour is the player's current favour, which is shared by every chapter
 function createDefaultChat(chapterId, chatId, dialogue, startingFavour) {
   const openingLine =
     dialogue?.openingLine || 'Salve, stranger. I am Augustus, Princeps of Rome. What would you know of my city?'
@@ -46,6 +80,118 @@ function createDefaultChat(chapterId, chatId, dialogue, startingFavour) {
     favour: Number.isFinite(startingFavour) ? Math.min(100, Math.max(0, startingFavour)) : 20,
     updatedAt: new Date().toISOString(),
     messages: [{ speaker: 'Augustus', text: openingLine }],
+  }
+}
+
+function getPlayerFilePath(chatId) {
+  return path.join(PLAYER_DIR, `${chatId}.json`)
+}
+
+async function readChatOrNull(chapterId, chatId) {
+  try {
+    return await readJsonFile(getChatFilePath(chapterId, chatId))
+  } catch (err) {
+    if (err.code === 'ENOENT') return null
+    throw err
+  }
+}
+
+const countQuestions = (chat) => (chat?.messages || []).filter((message) => message.speaker === 'You').length
+
+// Load the player's saved favour. Saves from before players had their own file take the favour
+// from their most recently updated chapter chat.
+async function loadPlayer(chatId) {
+  try {
+    return await readJsonFile(getPlayerFilePath(chatId))
+  } catch (err) {
+    if (err.code !== 'ENOENT') throw err
+  }
+
+  const chats = (await Promise.all(CHAPTER_IDS.map((id) => readChatOrNull(id, chatId)))).filter(Boolean)
+  const latest = chats.sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt)))[0]
+  return { favour: typeof latest?.favour === 'number' ? latest.favour : STARTING_FAVOUR }
+}
+
+async function savePlayer(chatId, player) {
+  await fs.mkdir(PLAYER_DIR, { recursive: true })
+  await fs.writeFile(getPlayerFilePath(chatId), JSON.stringify(player, null, 2), 'utf8')
+}
+
+// The most favour the player could still reach: their favour now, plus the best favour gain from
+// every question they haven't asked yet in the given chapters. Used to tell when a favour
+// requirement has become impossible to meet.
+async function getMaxReachableFavour(chatId, favour, chapterIndexes) {
+  let reachable = favour
+  for (const index of chapterIndexes) {
+    const chapterId = CHAPTER_IDS[index]
+    let dialogue = null
+    try {
+      dialogue = await readJsonFile(getDialoguePath(chapterId))
+    } catch (err) {
+      if (err.code !== 'ENOENT') throw err
+      continue
+    }
+    const chat = await readChatOrNull(chapterId, chatId)
+    const asked = getAskedTopicIds(dialogue, chat?.messages)
+    for (const topic of dialogue.topics || []) {
+      if (asked.has(topic.id)) continue
+      const best = Math.max(0, ...Object.values(topic.responses || {}).map((r) => Number(r.favourChange) || 0))
+      reachable += best
+    }
+  }
+  return Math.min(100, reachable)
+}
+
+// Which chapters the player can enter, worked out from the saved chats and favour rather than
+// trusted from the page:
+// - Chapter I is always open.
+// - A chapter opens once the one before it has CHAPTER_LENGTH questions asked and the player meets
+//   its CHAPTER_REQUIREMENTS (e.g. 50% favour for Chapter III).
+// - If a requirement can no longer be met (not enough favour left to earn in the open chapters),
+//   that chapter is skipped: it stays closed, and the chapter after it opens instead, so the
+//   story can still reach an ending.
+// Unlocks and skips are saved on the player, so they're never lost if favour drops later.
+async function getChapterAccess(chatId, player) {
+  const favour = Number(player?.favour) || 0
+  // Saves from before skipping existed only kept the furthest chapter reached
+  const legacyMax = Number.isInteger(player?.maxChapterIndex) ? player.maxChapterIndex : 0
+  const unlocked = new Set(
+    Array.isArray(player?.unlockedChapters)
+      ? player.unlockedChapters
+      : Array.from({ length: legacyMax + 1 }, (_, index) => index),
+  )
+  const skipped = new Set(Array.isArray(player?.skippedChapters) ? player.skippedChapters : [])
+  unlocked.add(0)
+
+  for (let index = 1; index < CHAPTER_IDS.length; index += 1) {
+    if (unlocked.has(index) || skipped.has(index)) continue
+    const previous = index - 1
+    const previousCleared =
+      skipped.has(previous) ||
+      (unlocked.has(previous) &&
+        countQuestions(await readChatOrNull(CHAPTER_IDS[previous], chatId)) >= CHAPTER_LENGTH)
+    if (!previousCleared) continue
+
+    const minFavour = CHAPTER_REQUIREMENTS[CHAPTER_IDS[index]]?.minFavour ?? 0
+    if (favour >= minFavour) {
+      unlocked.add(index)
+    } else if ((await getMaxReachableFavour(chatId, favour, [...unlocked])) < minFavour) {
+      skipped.add(index)
+    }
+  }
+
+  // A skipped chapter that the player somehow qualifies for after all is opened again
+  for (const index of skipped) {
+    const minFavour = CHAPTER_REQUIREMENTS[CHAPTER_IDS[index]]?.minFavour ?? 0
+    if (favour >= minFavour) {
+      unlocked.add(index)
+      skipped.delete(index)
+    }
+  }
+
+  return {
+    unlockedChapters: [...unlocked].sort((a, b) => a - b),
+    skippedChapters: [...skipped].sort((a, b) => a - b),
   }
 }
 
@@ -248,26 +394,55 @@ app.get('/api/chats/:chapterId/:chatId', async (req, res) => {
     }
 })
 
-// Restart a chapter's chat by deleting its saved history
-app.delete('/api/chats/:chapterId/:chatId', async (req, res) => {
-    const { chapterId, chatId } = req.params
+// The player's favour and how far they've unlocked, for the page to display
+app.get('/api/progress/:chatId', async (req, res) => {
+    const { chatId } = req.params
 
-    if (!isSafeId(chapterId) || !isSafeId(chatId)) {
-        return res.status(400).json({ error: 'Invalid chapterId or chatId' })
+    if (!isSafeId(chatId)) {
+        return res.status(400).json({ error: 'Invalid chatId' })
     }
 
     try {
-        await fs.rm(getChatFilePath(chapterId, chatId), { force: true })
+        const player = await loadPlayer(chatId)
+        return res.json({
+            favour: player.favour,
+            ...(await getChapterAccess(chatId, player)),
+            chapterLength: CHAPTER_LENGTH,
+            chapterRequirements: CHAPTER_REQUIREMENTS,
+            ending: await describeEnding(player.ending),
+        })
+    } catch (err) {
+        console.error('GET /api/progress failed:', err)
+        return res.status(500).json({ error: 'Failed to load progress' })
+    }
+})
+
+// Restart the whole story: every chapter's chat and the player's favour together.
+// (There's deliberately no way to clear a single chapter, or its questions could be asked
+// again for more favour.)
+app.delete('/api/progress/:chatId', async (req, res) => {
+    const { chatId } = req.params
+
+    if (!isSafeId(chatId)) {
+        return res.status(400).json({ error: 'Invalid chatId' })
+    }
+
+    try {
+        await Promise.all([
+            ...CHAPTER_IDS.map((chapterId) => fs.rm(getChatFilePath(chapterId, chatId), { force: true })),
+            fs.rm(getPlayerFilePath(chatId), { force: true }),
+        ])
         return res.json({ ok: true })
     } catch (err) {
-        console.error('DELETE /api/chats failed:', err)
-        return res.status(500).json({ error: 'Failed to restart chat' })
+        console.error('DELETE /api/progress failed:', err)
+        return res.status(500).json({ error: 'Failed to restart' })
     }
 })
 
 // Update the current chat with a new message
 app.post('/api/chat', async (req, res) => {
-  const { chapterId = 'chapter-1', chatId = 'chat_1', message, startingFavour } = req.body
+  // Favour and chapter unlocks are worked out here, never taken from the request
+  const { chapterId = 'chapter-1', chatId = 'chat_1', message } = req.body
 
   if (!isSafeId(chapterId) || !isSafeId(chatId)) {
     return res.status(400).json({ error: 'Invalid chapterId or chatId' })
@@ -277,7 +452,21 @@ app.post('/api/chat', async (req, res) => {
     return res.status(400).json({ error: 'Message is required' })
   }
 
+  const chapterIndex = CHAPTER_IDS.indexOf(chapterId)
+  if (chapterIndex === -1) {
+    return res.status(400).json({ error: 'Unknown chapter' })
+  }
+
   try {
+    const player = await loadPlayer(chatId)
+    // Once an ending has been reached the story is over until the player restarts
+    if (player.ending) {
+      return res.status(403).json({ error: 'The story has ended', ending: await describeEnding(player.ending) })
+    }
+    if (!(await getChapterAccess(chatId, player)).unlockedChapters.includes(chapterIndex)) {
+      return res.status(403).json({ error: 'That chapter is still locked' })
+    }
+
     let dialogue = null
     try {
       dialogue = await readJsonFile(getDialoguePath(chapterId))
@@ -291,22 +480,40 @@ app.post('/api/chat', async (req, res) => {
       chat = await readJsonFile(chatFilePath)
     } catch (err) {
       if (err.code === 'ENOENT') {
-        chat = createDefaultChat(chapterId, chatId, dialogue, Number(startingFavour))
+        chat = createDefaultChat(chapterId, chatId, dialogue, player.favour)
       } else {
         throw err
       }
     }
 
     const cleanMessage = message.trim()
-    const currentFavour = Number(chat.favour) || 0
+    const currentFavour = Number(player.favour) || 0
     const askedTopicIds = getAskedTopicIds(dialogue, chat.messages)
-    const { topicId, speech, favourChange, source } = resolveReply(
-      dialogue,
-      cleanMessage,
-      currentFavour,
-      askedTopicIds,
-    )
+    const resolved = resolveReply(dialogue, cleanMessage, currentFavour, askedTopicIds)
+    const { topicId, source } = resolved
+    let { speech, favourChange } = resolved
+
+    // Asking the same thing again gets the same answer, but can't be used to farm (or lose) favour
+    const isRepeat = topicId !== 'fallback' && askedTopicIds.has(topicId)
+    if (isRepeat) {
+      speech = `I have answered this already, but I will indulge you. ${speech}`
+      favourChange = 0
+    }
     const nextFavour = Math.min(100, Math.max(0, currentFavour + favourChange))
+
+    // Count questions in a row that leave favour at 0%; enough of them ends the story in exile
+    const zeroFavourStreak = nextFavour === 0 ? (Number(player.zeroFavourStreak) || 0) + 1 : 0
+
+    // In the final chapter, the story ends once every one of its questions has been asked
+    const finalTopicIds = (dialogue?.suggestedReplies || []).map((item) => item.topicId)
+    const askedAfterThis = new Set([...askedTopicIds, topicId])
+    const finishedFinalChapter =
+      chapterId === FINAL_CHAPTER_ID && finalTopicIds.length > 0 && finalTopicIds.every((id) => askedAfterThis.has(id))
+
+    let endingId = null
+    if (zeroFavourStreak >= ZERO_FAVOUR_LIMIT) endingId = 'exile'
+    else if (finishedFinalChapter) endingId = chooseEnding(nextFavour)
+    const ending = await describeEnding(endingId)
 
     const updatedChat = {
       ...chat,
@@ -316,13 +523,20 @@ app.post('/api/chat', async (req, res) => {
         ...chat.messages,
         // topicId lets the page drop a suggested question once it has been typed instead of clicked
         { speaker: 'You', text: cleanMessage, topicId },
-        { speaker: 'Augustus', text: speech, source },
+        { speaker: 'Augustus', text: speech, source, favourChange },
+        // Augustus' closing words are kept in the chat as the last message of the story
+        ...(ending ? [{ speaker: 'Augustus', text: ending.speech, ending: ending.id }] : []),
       ],
     }
 
     // Auto-create data/chat-history/ folders if missing
     await fs.mkdir(path.dirname(chatFilePath), { recursive: true })
     await fs.writeFile(chatFilePath, JSON.stringify(updatedChat, null, 2), 'utf8')
+    // Work out unlocks with the new favour, and save them so they're never lost
+    const updatedPlayer = { ...player, favour: nextFavour, zeroFavourStreak, ending: endingId }
+    Object.assign(updatedPlayer, await getChapterAccess(chatId, updatedPlayer))
+    delete updatedPlayer.maxChapterIndex
+    await savePlayer(chatId, updatedPlayer)
 
     return res.json({
       speech,
@@ -330,6 +544,9 @@ app.post('/api/chat', async (req, res) => {
       topicId,
       favour: nextFavour,
       favourChange,
+      unlockedChapters: updatedPlayer.unlockedChapters,
+      skippedChapters: updatedPlayer.skippedChapters,
+      ending,
       chat: updatedChat,
     })
   } catch (err) {

@@ -1,0 +1,104 @@
+{
+  "chapterId": "chapter-4",
+  "title": "Legacy",
+  "openingLine": "The lamps are lit and the day is nearly done. Ask me your last questions, and I will tell you what Rome should remember.",
+  "suggestedReplies": [
+    {
+      "text": "What is your greatest achievement?",
+      "topicId": "q4-achievement",
+      "tone": "raise"
+    },
+    {
+      "text": "What is the record of your deeds?",
+      "topicId": "q4-res-gestae",
+      "tone": "raise"
+    },
+    {
+      "text": "Why is a month named after you?",
+      "topicId": "q4-august",
+      "tone": "raise"
+    }
+  ],
+  "topics": [
+    {
+      "id": "q4-achievement",
+      "minScore": 3,
+      "hint": "my greatest achievement",
+      "keywords": [
+        { "word": "achievement", "weight": 3 },
+        { "word": "achievements", "weight": 3 },
+        { "word": "accomplish", "weight": 3 },
+        { "word": "accomplishment", "weight": 3 },
+        { "word": "proudest", "weight": 3 },
+        { "word": "greatest", "weight": 2 },
+        { "word": "legacy", "weight": 3 },
+        { "word": "best thing", "weight": 3 }
+      ],
+      "responses": {
+        "mid": {
+          "reply": "Ending a century of civil war. There are men in Rome now who have grown old without ever seeing Romans fight Romans.",
+          "favourChange": 5
+        }
+      }
+    },
+    {
+      "id": "q4-res-gestae",
+      "minScore": 3,
+      "hint": "the record of my deeds",
+      "keywords": [
+        { "word": "record", "weight": 3 },
+        { "word": "deeds", "weight": 3 },
+        { "word": "res gestae", "weight": 3 },
+        { "word": "bronze", "weight": 3 },
+        { "word": "inscription", "weight": 3 },
+        { "word": "tomb", "weight": 3 },
+        { "word": "mausoleum", "weight": 3 },
+        { "word": "written", "weight": 2 },
+        { "word": "write", "weight": 2 },
+        { "word": "wrote", "weight": 2 }
+      ],
+      "responses": {
+        "mid": {
+          "reply": "I have written down everything I achieved: my wars, my buildings, my gifts to the people. It will be cast in bronze outside my tomb, so Rome never forgets.",
+          "favourChange": 5
+        }
+      }
+    },
+    {
+      "id": "q4-august",
+      "minScore": 3,
+      "hint": "the month of August",
+      "keywords": [
+        { "word": "month", "weight": 3 },
+        { "word": "august", "weight": 3 },
+        { "word": "sextilis", "weight": 3 },
+        { "word": "calendar", "weight": 3 },
+        { "word": "july", "weight": 2 },
+        { "word": "named after", "weight": 3 }
+      ],
+      "responses": {
+        "mid": {
+          "reply": "The Senate renamed Sextilis in my honour. In that month I became consul for the first time, took Egypt and celebrated my triumphs. It sits beside Julius's July, as it should.",
+          "favourChange": 5
+        }
+      }
+    }
+  ],
+  "fallbacks": {
+    "low": {
+      "reply": "Speak plainly, or waste no more of the Princeps' time.",
+      "favourChange": -2,
+      "source": "Suetonius, Life of Augustus, 51"
+    },
+    "mid": {
+      "reply": "An interesting question. In Rome, every answer carries a consequence.",
+      "favourChange": 0,
+      "source": "Cassius Dio, Roman History, 53.11"
+    },
+    "high": {
+      "reply": "Even when your words stray from statecraft, I value your candour. What else weighs on your mind?",
+      "favourChange": 1,
+      "source": "Suetonius, Life of Augustus, 53"
+    }
+  }
+}
