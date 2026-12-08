@@ -15,9 +15,8 @@ import augustusThoughtful from './assets/augustus-thoughtful.png'
 import augustusPleased from './assets/augustus-pleased.png'
 
 const API_BASE = 'http://localhost:3001'
-const CHAPTER_ID = 'chapter-1'
 const CHAT_ID = 'chat_1'
-const CACHE_KEY = `augustus_chat_${CHAPTER_ID}_${CHAT_ID}`
+const cacheKey = (chapterId) => `augustus_chat_${chapterId}_${CHAT_ID}`
 
 const suggestedReplies = [
   { text: 'What is your greatest ambition?', change: 5 },
@@ -26,6 +25,36 @@ const suggestedReplies = [
 
 // Number of exchanges that make up one chapter.
 const CHAPTER_LENGTH = 10
+const CHAPTERS = [
+  {
+    id: 'chapter-1',
+    numeral: 'I',
+    title: 'First Light',
+    heading: 'The city awakens',
+    unlockHint: 'Begin your journey',
+  },
+  {
+    id: 'chapter-2',
+    numeral: 'II',
+    title: 'The Senate',
+    heading: 'The Senate',
+    unlockHint: 'Complete 10 exchanges and earn 50% favour',
+  },
+  {
+    id: 'chapter-3',
+    numeral: 'III',
+    title: 'Bread and circuses',
+    heading: 'Bread and circuses',
+    unlockHint: 'Complete the previous chapter',
+  },
+  {
+    id: 'chapter-4',
+    numeral: 'IV',
+    title: 'Legacy',
+    heading: 'The emperor’s legacy',
+    unlockHint: 'Complete the previous chapter',
+  },
+]
 
 // Favour ranks shown under the favour pillar.
 const ENEMY_THRESHOLD = 10
@@ -70,9 +99,9 @@ const initialMessages = [
   { speaker: 'Augustus', text: 'Rome is changing. Tell me, what would you know of my city?' },
 ]
 
-function readCachedChat() {
+function readCachedChat(chapterId) {
   try {
-    const raw = localStorage.getItem(CACHE_KEY)
+    const raw = localStorage.getItem(cacheKey(chapterId))
     if (!raw) return null
     return JSON.parse(raw)
   } catch {
@@ -80,16 +109,21 @@ function readCachedChat() {
   }
 }
 
-function writeCachedChat(data) {
+function writeCachedChat(chapterId, data) {
   try {
-    localStorage.setItem(CACHE_KEY, JSON.stringify(data))
+    localStorage.setItem(cacheKey(chapterId), JSON.stringify(data))
   } catch {
     // Ignore storage quota or privacy-mode errors
   }
 }
 
 function App() {
-  const cached = readCachedChat()
+  const [chapterId, setChapterId] = useState(CHAPTERS[0].id)
+  const cached = readCachedChat(chapterId)
+  const [chapterChats, setChapterChats] = useState(() =>
+    Object.fromEntries(CHAPTERS.map((chapter) => [chapter.id, readCachedChat(chapter.id)])),
+  )
+  const currentChapter = CHAPTERS.find((chapter) => chapter.id === chapterId) || CHAPTERS[0]
 
   const [chaptersOpen, setChaptersOpen] = useState(
     () => !window.matchMedia('(max-width: 700px)').matches,
@@ -117,12 +151,42 @@ function App() {
   const [favourChange, setFavourChange] = useState(null)
   const [portrait, setPortrait] = useState(neutralPortrait)
   const [sending, setSending] = useState(false)
+  const [loadingChapter, setLoadingChapter] = useState(true)
 
   const exchanges = messages.filter((message) => message.speaker === 'You').length
   const chapterProgress = Math.min(100, Math.round((exchanges / CHAPTER_LENGTH) * 100))
+  const chapterExchanges = (id) =>
+    chapterChats[id]?.messages?.filter((message) => message.speaker === 'You').length || 0
+  const chapterIsComplete = (id) => chapterExchanges(id) >= CHAPTER_LENGTH
+  const chapterIsUnlocked = (index) => {
+    if (index === 0) return true
+    if (index === 1) {
+      return chapterIsComplete(CHAPTERS[0].id) && (chapterChats[CHAPTERS[0].id]?.favour || 0) >= 50
+    }
+    return chapterIsComplete(CHAPTERS[index - 1].id)
+  }
   const rankIndex = favourRanks.findLastIndex((rank) => favour >= rank.min)
   const currentRank = favourRanks[rankIndex]
   const nextRank = favourRanks[rankIndex + 1]
+
+  function selectChapter(nextChapterId) {
+    if (nextChapterId === chapterId) return
+    const savedChat = readCachedChat(nextChapterId)
+    const savedMessages =
+      Array.isArray(savedChat?.messages) && savedChat.messages.length > 0
+        ? savedChat.messages
+        : initialMessages
+    const lastAugustus = [...savedMessages].reverse().find((message) => message.speaker === 'Augustus')
+
+    setLoadingChapter(true)
+    setMessages(savedMessages)
+    setFavour(typeof savedChat?.favour === 'number' ? savedChat.favour : STARTING_FAVOUR)
+    setSpeech(lastAugustus?.text || initialMessages[0].text)
+    setSource(lastAugustus?.source || '')
+    setFavourChange(null)
+    setPortrait(neutralPortrait)
+    setChapterId(nextChapterId)
+  }
 
   useEffect(() => {
     const mobileBreakpoint = window.matchMedia('(max-width: 700px)')
@@ -135,53 +199,93 @@ function App() {
     return () => mobileBreakpoint.removeEventListener('change', updatePanels)
   }, [])
 
-  // Fetch saved chat from the backend on load if it exists.
+  // Load saved chats for later chapters so their completion state survives a reload.
   useEffect(() => {
     let ignore = false
 
-    async function loadChatFromServer() {
-      try {
-        const res = await fetch(`${API_BASE}/api/chats/${CHAPTER_ID}/${CHAT_ID}`)
-        if (!res.ok) return
-        const data = await res.json()
-        if (ignore) return
-
-        if (Array.isArray(data.messages) && data.messages.length > 0) {
-          setMessages(data.messages)
-          const lastAugustus = [...data.messages].reverse().find((m) => m.speaker === 'Augustus')
-          if (lastAugustus?.text) {
-            setSpeech(lastAugustus.text)
-            if (lastAugustus.source) setSource(lastAugustus.source)
+    async function loadSavedChats() {
+      const savedChats = await Promise.all(
+        CHAPTERS.slice(1).map(async (chapter) => {
+          try {
+            const res = await fetch(`${API_BASE}/api/chats/${chapter.id}/${CHAT_ID}`)
+            if (!res.ok) return null
+            const data = await res.json()
+            return {
+              chapterId: chapter.id,
+              chat: {
+                favour: typeof data.favour === 'number' ? data.favour : STARTING_FAVOUR,
+                messages: Array.isArray(data.messages) ? data.messages : initialMessages,
+              },
+            }
+          } catch {
+            return null
           }
-        }
-        if (typeof data.favour === 'number') {
-          setFavour(data.favour)
-        }
-        writeCachedChat({
-          favour: typeof data.favour === 'number' ? data.favour : STARTING_FAVOUR,
-          messages: Array.isArray(data.messages) ? data.messages : initialMessages,
-        })
-      } catch {
-        // Stay on cached or default state if server isn't reachable yet
-      }
+        }),
+      )
+
+      if (ignore) return
+      const availableChats = savedChats.filter(Boolean)
+      availableChats.forEach(({ chapterId: savedChapterId, chat }) => {
+        writeCachedChat(savedChapterId, chat)
+      })
+      setChapterChats((current) => ({
+        ...current,
+        ...Object.fromEntries(availableChats.map(({ chapterId: savedChapterId, chat }) => [savedChapterId, chat])),
+      }))
     }
 
-    loadChatFromServer()
+    loadSavedChats()
     return () => {
       ignore = true
     }
   }, [])
 
+  // Restore the active chapter from the server when selected.
+  useEffect(() => {
+    let ignore = false
+
+    async function loadActiveChat() {
+      try {
+        const res = await fetch(`${API_BASE}/api/chats/${chapterId}/${CHAT_ID}`)
+        if (!res.ok) return
+        const data = await res.json()
+        if (ignore) return
+
+        const chat = {
+          favour: typeof data.favour === 'number' ? data.favour : STARTING_FAVOUR,
+          messages: Array.isArray(data.messages) ? data.messages : initialMessages,
+        }
+        writeCachedChat(chapterId, chat)
+        setChapterChats((current) => ({ ...current, [chapterId]: chat }))
+        setMessages(chat.messages)
+        setFavour(chat.favour)
+        const latestAugustus = [...chat.messages].reverse().find((message) => message.speaker === 'Augustus')
+        setSpeech(latestAugustus?.text || initialMessages[0].text)
+        setSource(latestAugustus?.source || '')
+      } catch {
+        // Stay on cached or default state if the server isn't reachable yet.
+      } finally {
+        if (!ignore) setLoadingChapter(false)
+      }
+    }
+
+    loadActiveChat()
+    return () => {
+      ignore = true
+    }
+  }, [chapterId])
+
   async function submitMessage(text) {
     if (!text || sending) return
     setSending(true)
+    const activeChapterId = chapterId
 
     try {
       const res = await fetch(`${API_BASE}/api/chat`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          chapterId: CHAPTER_ID,
+          chapterId: activeChapterId,
           chatId: CHAT_ID,
           message: text,
         }),
@@ -221,10 +325,12 @@ function App() {
         setPortrait(neutralPortrait)
       }
 
-      writeCachedChat({
+      const nextChat = {
         favour: nextFavour,
         messages: nextMessages,
-      })
+      }
+      writeCachedChat(activeChapterId, nextChat)
+      setChapterChats((current) => ({ ...current, [activeChapterId]: nextChat }))
     } catch {
       const fallbackText = 'The courier from the Forum could not be reached. Check that the server is running.'
       setSpeech(fallbackText)
@@ -301,13 +407,17 @@ function App() {
 
           <section className="progress-card" aria-label={`Chapter progress: ${chapterProgress}%`}>
             <div className="progress-copy">
-              <span>Chapter progress</span>
+              <span>{currentChapter.title}</span>
               <strong>{chapterProgress}%</strong>
             </div>
             <progress className="progress-track" value={chapterProgress} max="100" aria-label="Chapter progress">
               {chapterProgress}%
             </progress>
-            <p>{Math.min(exchanges, CHAPTER_LENGTH)} of {CHAPTER_LENGTH} exchanges</p>
+            <p>
+              {chapterIsComplete(chapterId)
+                ? 'Chapter complete'
+                : `${Math.min(exchanges, CHAPTER_LENGTH)} of ${CHAPTER_LENGTH} exchanges`}
+            </p>
           </section>
 
           {chaptersOpen && (
@@ -315,37 +425,41 @@ function App() {
               <nav className="chapter-navigation" aria-label="Chapters">
                 <p className="eyebrow">THE STORY</p>
                 <ol className="chapter-list">
-                  <li>
-                    <a className="chapter-link is-current" href="#conversation" aria-current="page">
-                      <span className="chapter-number">I</span>
-                      <span><strong>First Light</strong><small>The city awakens</small></span>
-                      <span className="chapter-status" aria-label="Current chapter">●</span>
-                    </a>
-                  </li>
-                  <li>
-                    <a className="chapter-link" href="#conversation">
-                      <span className="chapter-number">II</span>
-                      <span><strong>The Senate</strong><small>Earn 50% favour</small></span>
-                      <span className="lock-icon" aria-label="Locked">⌑</span>
-                    </a>
-                  </li>
-                  <li>
-                    <a className="chapter-link" href="#conversation">
-                      <span className="chapter-number">III</span>
-                      <span><strong>Bread and circuses</strong><small>Reach the Forum</small></span>
-                      <span className="lock-icon" aria-label="Locked">⌑</span>
-                    </a>
-                  </li>
-                  <li>
-                    <a className="chapter-link" href="#conversation">
-                      <span className="chapter-number">IV</span>
-                      <span><strong>Legacy</strong><small>Continue your story</small></span>
-                      <span className="lock-icon" aria-label="Locked">⌑</span>
-                    </a>
-                  </li>
+                {CHAPTERS.map((chapter, index) => {
+                  const isCurrent = chapter.id === chapterId
+                  const isUnlocked = chapterIsUnlocked(index)
+                  const isComplete = chapterIsComplete(chapter.id)
+
+                  return (
+                    <li key={chapter.id}>
+                      <button
+                        type="button"
+                        className={`chapter-link${isCurrent ? ' is-current' : ''}${!isUnlocked ? ' is-locked' : ''}`}
+                        aria-current={isCurrent ? 'page' : undefined}
+                        aria-label={`${chapter.numeral}. ${chapter.title}${isUnlocked ? '' : `, locked: ${chapter.unlockHint}`}`}
+                        disabled={!isUnlocked || sending || loadingChapter}
+                        onClick={() => selectChapter(chapter.id)}
+                      >
+                        <span className="chapter-number">{chapter.numeral}</span>
+                        <span>
+                          <strong>{chapter.title}</strong>
+                          <small>
+                            {isComplete ? 'Complete' : isUnlocked ? 'Available' : chapter.unlockHint}
+                          </small>
+                        </span>
+                        <span
+                          className={isCurrent ? 'chapter-status' : isComplete ? 'chapter-status is-complete' : 'lock-icon'}
+                          aria-label={isCurrent ? 'Current chapter' : isComplete ? 'Complete' : 'Locked'}
+                        >
+                          {isCurrent ? '●' : isComplete ? '✓' : isUnlocked ? '›' : '⌑'}
+                        </span>
+                      </button>
+                    </li>
+                  )
+                })}
                 </ol>
               </nav>
-              <p className="panel-footnote">Your choices shape the fate of Rome.</p>
+            <p className="panel-footnote">Your choices shape the fate of Rome. Each chapter keeps its own conversation.</p>
             </>
           )}
         </aside>
@@ -353,8 +467,8 @@ function App() {
         <main id="conversation" className="conversation">
           <div className="story-heading">
             <div>
-              <p className="eyebrow">CHAPTER I <span>·</span> FIRST LIGHT</p>
-              <h1>The city awakens</h1>
+              <p className="eyebrow">CHAPTER {currentChapter.numeral} <span>·</span> {currentChapter.title.toUpperCase()}</p>
+              <h1>{currentChapter.heading}</h1>
             </div>
             <span className="day-marker">ROMA · 27 BCE</span>
           </div>
@@ -414,9 +528,9 @@ function App() {
                 placeholder="Ask Augustus anything…"
                 value={reply}
                 onChange={(event) => setReply(event.target.value)}
-                disabled={sending}
+                disabled={sending || loadingChapter}
               />
-              <button type="submit" disabled={!reply.trim() || sending}>
+              <button type="submit" disabled={!reply.trim() || sending || loadingChapter}>
                 Send <span aria-hidden="true">↗</span>
               </button>
             </form>
@@ -425,7 +539,7 @@ function App() {
                 <button
                   key={text}
                   type="button"
-                  disabled={sending}
+                  disabled={sending || loadingChapter}
                   onClick={() => chooseReply(text)}
                 >
                   <span className="reply-key">{index + 1}</span>
