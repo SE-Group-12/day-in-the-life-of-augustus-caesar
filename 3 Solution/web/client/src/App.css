@@ -629,6 +629,7 @@ body,
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 8px;
 }
 
 .saved-chat-list {
@@ -674,4 +675,10 @@ body,
 .saved-chat-meta {
   font-size: 0.75rem;
   color: #57534e;
+}
+
+.chat-history {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
 }

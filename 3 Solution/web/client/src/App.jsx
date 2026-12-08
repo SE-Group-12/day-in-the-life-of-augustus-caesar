@@ -147,6 +147,8 @@ function App() {
   const [chatLogOpen, setChatLogOpen] = useState(
     () => !window.matchMedia('(max-width: 700px)').matches,
   )
+  const [chatsListOpen, setChatsListOpen] = useState(true)
+
   const [favour, setFavour] = useState(() =>
     typeof cached?.favour === 'number' ? cached.favour : readProgress().favour,
   )
@@ -711,7 +713,14 @@ function App() {
             <>
               <div className="chat-sessions">
                 <div className="chat-sessions-header">
-                  <p className="eyebrow">CONVERSATIONS</p>
+                  <button
+                    type="button"
+                    className="panel-toggle"
+                    aria-expanded={chatsListOpen}
+                    onClick={() => setChatsListOpen((open) => !open)}
+                  >
+                    {chatsListOpen ? '▾ Saved chats' : '▸ Saved chats'}
+                  </button>
                   <button
                     type="button"
                     className="panel-toggle"
@@ -722,7 +731,7 @@ function App() {
                   </button>
                 </div>
 
-                {savedChats.length > 0 && (
+                {chatsListOpen && savedChats.length > 0 && (
                   <ul className="saved-chat-list" aria-label="Previous conversations">
                     {savedChats.map((item) => {
                       const isActive = item.chatId === chatId
