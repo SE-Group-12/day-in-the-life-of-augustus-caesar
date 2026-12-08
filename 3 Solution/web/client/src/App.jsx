@@ -16,7 +16,7 @@ import augustusThoughtful from './assets/augustus-thoughtful.png'
 import augustusPleased from './assets/augustus-pleased.png'
 
 const API_BASE = 'http://localhost:3001'
-const CHAT_ID = 'chat_1'
+const DEFAULT_CHAT_ID = 'chat_1'
 const PROGRESS_KEY = 'augustus_progress'
 
 // The story's chapters, in order. Each one's dialogue lives in server/data/dialogue/<id>.json.
@@ -69,6 +69,18 @@ const pleasedPortraits = [
   { src: augustusPleased, alt: 'Augustus, smiling, pleased' },
 ]
 
+function createNewChatId() {
+  return `chat_${Date.now()}`
+}
+
+function activeChatKey(chapterId) {
+  return `augustus_active_chat_${chapterId}`
+}
+
+function cacheKey(chapterId, chatId) {
+  return `augustus_chat_${chapterId}_${chatId}`
+}
+
 // Picks an expression from the list, never the same one twice in a row.
 function pickPortrait(portraits, current) {
   const options = portraits.filter((portrait) => portrait !== current)
@@ -86,9 +98,6 @@ const initialMessages = [
   { speaker: 'Augustus', text: 'Salve, stranger. I am Augustus, Princeps of Rome. What would you know of my city?' },
 ]
 
-function cacheKey(chapterId) {
-  return `augustus_chat_${chapterId}_${CHAT_ID}`
-}
 
 function readStored(key) {
   try {
@@ -107,8 +116,8 @@ function writeStored(key, data) {
   }
 }
 
-const readCachedChat = (chapterId) => readStored(cacheKey(chapterId))
-const writeCachedChat = (chapterId, data) => writeStored(cacheKey(chapterId), data)
+const readCachedChat = (chapterId, chatId) => readStored(cacheKey(chapterId, chatId))
+const writeCachedChat = (chapterId, chatId, data) => writeStored(cacheKey(chapterId, chatId), data)
 
 // Which chapter the player is on, and the favour they carried into it.
 function readProgress() {
@@ -124,7 +133,13 @@ function App() {
   const [chapterIndex, setChapterIndex] = useState(() => readProgress().chapterIndex)
   const chapter = chapters[chapterIndex]
   const nextChapter = chapters[chapterIndex + 1]
-  const cached = readCachedChat(chapter.id)
+  const [chatId, setChatId] = useState(
+    () => readStored(activeChatKey(chapter.id)) || DEFAULT_CHAT_ID,
+  )
+  const [savedChats, setSavedChats] = useState([])
+  const [introText, setIntroText] = useState(initialMessages[0].text)
+
+  const cached = readCachedChat(chapter.id, chatId)
 
   const [chaptersOpen, setChaptersOpen] = useState(
     () => !window.matchMedia('(max-width: 700px)').matches,
@@ -156,6 +171,12 @@ function App() {
   // The chapter shown on the title card while moving between chapters, or null
   const [transition, setTransition] = useState(null)
   const transitionTimers = useRef([])
+  const chatHistoryRef = useRef(null)
+
+  useEffect(() => {
+    if (!chatLogOpen || !chatHistoryRef.current) return
+    chatHistoryRef.current.scrollTop = 0
+  }, [messages.length, chatLogOpen])
 
   const exchanges = messages.filter((message) => message.speaker === 'You').length
   const chapterProgress = Math.min(100, Math.round((exchanges / CHAPTER_LENGTH) * 100))
@@ -207,6 +228,7 @@ function App() {
 
         // Use this chapter's own opening line if the conversation hasn't started yet
         if (data.openingLine) {
+          setIntroText(data.openingLine)
           setMessages((current) =>
             current.every((message) => message.speaker === 'Augustus')
               ? [{ speaker: 'Augustus', text: data.openingLine }]
@@ -225,13 +247,30 @@ function App() {
     }
   }, [chapter.id])
 
+
+  async function refreshSavedChats(targetChapterId = chapter.id) {
+    try {
+      const res = await fetch(`${API_BASE}/api/chats/${targetChapterId}`)
+      if (!res.ok) return
+      const data = await res.json()
+      if (Array.isArray(data.chats)) {
+        setSavedChats(data.chats)
+      }
+    } catch {
+      // Nothing
+    }
+  }
+
+
   // Fetch saved chat from the backend on load if it exists.
   useEffect(() => {
     let ignore = false
 
     async function loadChatFromServer() {
+      writeStored(activeChatKey(chapter.id), chatId)
+
       try {
-        const res = await fetch(`${API_BASE}/api/chats/${chapter.id}/${CHAT_ID}`)
+        const res = await fetch(`${API_BASE}/api/chats/${chapter.id}/${chatId}`)
         if (!res.ok) return
         const data = await res.json()
         if (ignore) return
@@ -246,7 +285,7 @@ function App() {
         if (typeof data.favour === 'number') {
           setFavour(data.favour)
         }
-        writeCachedChat(chapter.id, {
+        writeCachedChat(chapter.id, chatId, {
           favour: typeof data.favour === 'number' ? data.favour : STARTING_FAVOUR,
           messages: Array.isArray(data.messages) ? data.messages : initialMessages,
         })
@@ -256,10 +295,12 @@ function App() {
     }
 
     loadChatFromServer()
+    refreshSavedChats(chapter.id)
+
     return () => {
       ignore = true
     }
-  }, [chapter.id])
+  }, [chapter.id, chatId])
 
   async function submitMessage(text) {
     if (!text || sending || chapterComplete) return
@@ -271,9 +312,8 @@ function App() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           chapterId: chapter.id,
-          chatId: CHAT_ID,
+          chatId,
           message: text,
-          // Only used when this is the chapter's first message, so favour carries over between chapters
           startingFavour: favour,
         }),
       })
@@ -311,10 +351,11 @@ function App() {
         setPortrait(neutralPortrait)
       }
 
-      writeCachedChat(chapter.id, {
+      writeCachedChat(chapter.id, chatId, {
         favour: nextFavour,
         messages: nextMessages,
       })
+      refreshSavedChats(chapter.id)
     } catch {
       const fallbackText = 'The courier from the Forum could not be reached. Check that the server is running.'
       setSpeech(fallbackText)
@@ -334,21 +375,63 @@ function App() {
   function continueToNextChapter() {
     if (!nextChapter || transition) return
     const nextIndex = chapterIndex + 1
+    const nextChatId = createNewChatId()
+    const freshMessages = [{ speaker: 'Augustus', text: initialMessages[0].text }]
+
     writeStored(PROGRESS_KEY, { chapterIndex: nextIndex, favour })
+    writeStored(activeChatKey(nextChapter.id), nextChatId)
+    writeCachedChat(nextChapter.id, nextChatId, {
+      favour,
+      messages: freshMessages,
+    })
+
     setTransition(nextChapter)
 
     transitionTimers.current = [
       setTimeout(() => {
         setChapterIndex(nextIndex)
+        setChatId(nextChatId)
         setSuggestions([])
-        setMessages(initialMessages)
-        setSpeech(initialMessages[0].text)
+        setMessages(freshMessages)
+        setFavour(favour)
+        setSpeech(freshMessages[0].text)
         setFavourChange(null)
         setPortrait(neutralPortrait)
         setReply('')
       }, TRANSITION_SWAP_AT),
       setTimeout(() => setTransition(null), TRANSITION_LENGTH),
     ]
+  }
+
+  function startNewConversation() {
+    if (sending) return
+    const nextChatId = createNewChatId()
+    const freshMessages = [{ speaker: 'Augustus', text: introText }]
+
+    setChatId(nextChatId)
+    writeStored(activeChatKey(chapter.id), nextChatId)
+    setMessages(freshMessages)
+    setSpeech(introText)
+    setFavour(STARTING_FAVOUR)
+    setFavourChange(null)
+    setPortrait(neutralPortrait)
+    setReply('')
+  }
+
+  async function openConversation(targetChatId) {
+    if (sending || targetChatId === chatId) return
+    setChatId(targetChatId)
+    setFavourChange(null)
+    setPortrait(neutralPortrait)
+    setReply('')
+
+    const local = readCachedChat(chapter.id, targetChatId)
+    if (local && Array.isArray(local.messages) && local.messages.length > 0) {
+      setMessages(local.messages)
+      const lastAugustus = [...local.messages].reverse().find((m) => m.speaker === 'Augustus')
+      if (lastAugustus?.text) setSpeech(lastAugustus.text)
+      if (typeof local.favour === 'number') setFavour(local.favour)
+    }
   }
 
   // Wipe every chapter's chat (server files and browser cache) and start the story again from Chapter I.
@@ -624,22 +707,58 @@ function App() {
               {chatLogOpen ? '›' : '‹'}
             </button>
           </div>
-          {chatLogOpen && (
+{chatLogOpen && (
             <>
-              <div className="chat-history" aria-live="polite">
-                {/* Newest message first. Keys use the original position so React keeps each message stable. */}
+              <div className="chat-sessions">
+                <div className="chat-sessions-header">
+                  <p className="eyebrow">CONVERSATIONS</p>
+                  <button
+                    type="button"
+                    className="panel-toggle"
+                    onClick={startNewConversation}
+                    disabled={sending}
+                  >
+                    + New chat
+                  </button>
+                </div>
+
+                {savedChats.length > 0 && (
+                  <ul className="saved-chat-list" aria-label="Previous conversations">
+                    {savedChats.map((item) => {
+                      const isActive = item.chatId === chatId
+                      return (
+                        <li key={item.chatId}>
+                          <button
+                            type="button"
+                            className={`saved-chat-item${isActive ? ' is-active' : ''}`}
+                            aria-current={isActive ? 'true' : undefined}
+                            onClick={() => openConversation(item.chatId)}
+                          >
+                            <span className="saved-chat-title">{item.title}</span>
+                            <small className="saved-chat-meta">
+                              Favour {item.favour}% · {item.messageCount} msgs
+                            </small>
+                          </button>
+                        </li>
+                      )
+                    })}
+                  </ul>
+                )}
+              </div>
+
+              <div className="chat-history" ref={chatHistoryRef} aria-live="polite">
                 {messages
                   .map((message, index) => ({ message, index }))
                   .reverse()
                   .map(({ message, index }) => (
-                  <article
-                    className={`chat-message ${message.speaker === 'You' ? 'from-player' : ''}`}
-                    key={`${index}-${message.speaker}`}
-                  >
-                    <p className="eyebrow">{message.speaker}</p>
-                    <p>{message.text}</p>
-                  </article>
-                ))}
+                    <article
+                      className={`chat-message ${message.speaker === 'You' ? 'from-player' : ''}`}
+                      key={`${index}-${message.speaker}`}
+                    >
+                      <p className="eyebrow">{message.speaker}</p>
+                      <p>{message.text}</p>
+                    </article>
+                  ))}
               </div>
               <p className="panel-footnote">Your conversation is kept here.</p>
             </>

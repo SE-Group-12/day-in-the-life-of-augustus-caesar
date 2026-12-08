@@ -231,6 +231,48 @@ app.get('/api/dialogue/:chapterId/suggestions', async (req, res) => {
     }
 })
 
+// List all chats for each chapter Id
+app.get('/api/chats/:chapterId', async (req, res) => {
+  const { chapterId } = req.params
+
+  if (!isSafeId(chapterId)) {
+    return res.status(400).json({ error: 'Invalid chapterId' })
+  }
+
+  try {
+    const chapterDir = path.join(CHAT_HISTORY_DIR, chapterId)
+    const entries = await fs.readdir(chapterDir, { withFileTypes: true })
+    const jsonFiles = entries.filter((entry) => entry.isFile() && entry.name.endsWith('.json'))
+
+    const chats = await Promise.all(
+      jsonFiles.map(async (file) => {
+        const chat = await readJsonFile(path.join(chapterDir, file.name))
+        const firstPlayerMsg = Array.isArray(chat.messages)
+          ? chat.messages.find((m) => m.speaker === 'You')
+          : null
+
+        return {
+          chatId: chat.chatId || file.name.replace(/\.json$/, ''),
+          chapterId: chat.chapterId || chapterId,
+          title: firstPlayerMsg?.text || 'New conversation',
+          favour: typeof chat.favour === 'number' ? chat.favour : 20,
+          messageCount: Array.isArray(chat.messages) ? chat.messages.length : 0,
+          updatedAt: chat.updatedAt || null,
+        }
+      }),
+    )
+
+    chats.sort((a, b) => String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')))
+    return res.json({ chats })
+  } catch (err) {
+    if (err.code === 'ENOENT') {
+      return res.json({ chats: [] })
+    }
+    console.error('GET /api/chats/:chapterId failed:', err)
+    return res.status(500).json({ error: 'Failed to list chats' })
+  }
+})
+
 // Load a saved chapter's chat
 app.get('/api/chats/:chapterId/:chatId', async (req, res) => {
     const { chapterId, chatId } = req.params

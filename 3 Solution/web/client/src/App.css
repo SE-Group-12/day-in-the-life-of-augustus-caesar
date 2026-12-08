@@ -616,3 +616,62 @@ body,
     pointer-events: none;
   }
 }
+
+.chat-sessions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #cbd5e1;
+}
+
+.chat-sessions-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.saved-chat-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 130px;
+  overflow-y: auto;
+}
+
+.saved-chat-item {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #1c1917;
+  text-align: left;
+  cursor: pointer;
+}
+
+.saved-chat-item.is-active {
+  border-color: #b8860b;
+  background: #fffdf5;
+}
+
+.saved-chat-title {
+  font-size: 0.85rem;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.saved-chat-meta {
+  font-size: 0.75rem;
+  color: #57534e;
+}
