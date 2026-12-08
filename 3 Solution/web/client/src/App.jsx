@@ -581,7 +581,6 @@ function App() {
                 placeholder="Ask Augustus anything…"
                 value={reply}
                 onChange={(event) => setReply(event.target.value)}
-                disabled={sending}
               />
               <button type="submit" disabled={!reply.trim() || sending}>
                 Send <span aria-hidden="true">↗</span>
