@@ -1,6 +1,7 @@
 {
   "chapterId": "chapter-1",
   "title": "First Light",
+  "introSummary": "Salve, visitor. I am Imperator Caesar Augustus—once Octavian, adopted son of Julius Caesar, and now Princeps of a Rome finally at peace after decades of civil war. It is 27 BCE, and the Republic stands transformed under my guidance. Ask me of my ambitions for this city, how I balance power with the Senate, or how I keep the Roman people fed and loyal.",
   "openingLine": "Salve, stranger. I am Augustus, Princeps of Rome. What would you know of my city?",
   "suggestedReplies": [
     {
@@ -123,7 +124,7 @@
           "source": "Res Gestae Divi Augusti, 13 (Pax Augusta)"
         },
         "high": {
-          "reply": "To you, friend, I will speak plainly: I found Rome a city of bricks, and I intend to leave it a city of marble.",
+          "reply": "To you, friend, I will speak plainly: I found Rome a city of bricks, and I will leave it a city of marble.",
           "favourChange": 6,
           "source": "Suetonius, Life of Augustus, 28"
         }
