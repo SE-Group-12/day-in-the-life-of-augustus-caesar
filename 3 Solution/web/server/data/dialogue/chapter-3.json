@@ -1,0 +1,516 @@
+{
+  "chapterId": "chapter-3",
+  "title": "Bread and circuses",
+  "openingLine": "Rome is vast, crowded, and hungry for spectacle. Ask me about the grain, the games, or the people who fill our streets.",
+  "suggestedReplies": [
+    {
+      "text": "What does \"bread and circuses\" mean?",
+      "topicId": "phrase",
+      "tone": "raise"
+    },
+    {
+      "text": "Why do you give grain to the people?",
+      "topicId": "grain",
+      "tone": "raise"
+    },
+    {
+      "text": "Who receives the public grain?",
+      "topicId": "recipients",
+      "tone": "raise"
+    },
+    {
+      "text": "How many people receive grain?",
+      "topicId": "grain-numbers",
+      "tone": "raise"
+    },
+    {
+      "text": "What games do you put on?",
+      "topicId": "games",
+      "tone": "raise"
+    },
+    {
+      "text": "Where do the chariot races happen?",
+      "topicId": "circus-maximus",
+      "tone": "raise"
+    },
+    {
+      "text": "What happens in a gladiator show?",
+      "topicId": "gladiators",
+      "tone": "raise"
+    },
+    {
+      "text": "How do you keep Rome supplied with food?",
+      "topicId": "supply",
+      "tone": "raise"
+    },
+    {
+      "text": "Are grain and games just a way to control the crowd?",
+      "topicId": "politics",
+      "tone": "lower"
+    },
+    {
+      "text": "Why are the poor still hungry?",
+      "topicId": "poverty",
+      "tone": "lower"
+    },
+    {
+      "text": "Did Rome have a Colosseum?",
+      "topicId": "colosseum",
+      "tone": "lower"
+    },
+    {
+      "text": "What is Rome like for ordinary people?",
+      "topicId": "daily-life",
+      "tone": "raise"
+    },
+    {
+      "text": "How do you rule the city?",
+      "topicId": "governance",
+      "tone": "lower"
+    }
+  ],
+  "topics": [
+    {
+      "id": "phrase",
+      "hint": "the phrase bread and circuses",
+      "minScore": 2,
+      "keywords": [
+        { "word": "bread and circuses", "weight": 5 },
+        { "word": "bread", "weight": 2 },
+        { "word": "circuses", "weight": 3 },
+        { "word": "phrase", "weight": 2 },
+        { "word": "panem", "weight": 3 },
+        { "word": "juvenal", "weight": 3 },
+        { "word": "meaning", "weight": 1 }
+      ],
+      "responses": {
+        "low": {
+          "reply": "That phrase is not mine. The poet Juvenal wrote of \"bread and circuses\" long after my time. We speak instead of grain distributions and public games—necessities and festivals, not a single trick to silence Rome.",
+          "favourChange": 1,
+          "source": "Juvenal, Satires 10.77–81; Res Gestae Divi Augusti, 15, 22"
+        },
+        "mid": {
+          "reply": "The phrase is later than my reign. Juvenal would write of \"bread and circuses\" generations from now. In my day, grain distributions fed eligible citizens, while games honoured the gods and gave Romans a shared celebration.",
+          "favourChange": 3,
+          "source": "Juvenal, Satires 10.77–81; Res Gestae Divi Augusti, 15, 22"
+        },
+        "high": {
+          "reply": "You have borrowed a phrase from a poet yet unborn: Juvenal, who will write of \"bread and circuses\" long after me. Grain and games are real duties of rule, but do not mistake a later poet's sharp phrase for the whole life of Rome.",
+          "favourChange": 4,
+          "source": "Juvenal, Satires 10.77–81; Res Gestae Divi Augusti, 15, 22"
+        }
+      }
+    },
+    {
+      "id": "grain",
+      "hint": "the public grain distribution",
+      "minScore": 2,
+      "keywords": [
+        { "word": "grain", "weight": 3 },
+        { "word": "bread", "weight": 2 },
+        { "word": "dole", "weight": 3 },
+        { "word": "distribution", "weight": 2 },
+        { "word": "free food", "weight": 3 },
+        { "word": "food", "weight": 1 },
+        { "word": "hungry", "weight": 1 },
+        { "word": "give", "weight": 1 }
+      ],
+      "responses": {
+        "low": {
+          "reply": "A city cannot be peaceful when its people cannot eat. Grain is distributed to eligible citizens; it is a public provision, not a meal for every resident of Rome.",
+          "favourChange": 2,
+          "source": "Res Gestae Divi Augusti, 15; Suetonius, Life of Augustus, 40"
+        },
+        "mid": {
+          "reply": "Rome depends on grain brought from far away. A regular distribution helps eligible citizens through the year and keeps hunger from turning into unrest. It does not feed every person in this immense city.",
+          "favourChange": 4,
+          "source": "Res Gestae Divi Augusti, 15; Suetonius, Life of Augustus, 40"
+        },
+        "high": {
+          "reply": "I have paid for distributions from my own funds, and I made the grain supply a matter of state. A ruler must see that the people can eat—but grain alone cannot make a good life.",
+          "favourChange": 5,
+          "source": "Res Gestae Divi Augusti, 15; Suetonius, Life of Augustus, 40"
+        }
+      }
+    },
+    {
+      "id": "recipients",
+      "hint": "who qualifies for public grain",
+      "minScore": 2,
+      "keywords": [
+        { "word": "eligible", "weight": 3 },
+        { "word": "recipient", "weight": 3 },
+        { "word": "receive", "weight": 2 },
+        { "word": "qualify", "weight": 3 },
+        { "word": "citizen", "weight": 2 },
+        { "word": "everyone", "weight": 2 },
+        { "word": "women", "weight": 1 },
+        { "word": "children", "weight": 1 },
+        { "word": "slave", "weight": 1 },
+        { "word": "poor", "weight": 1 }
+      ],
+      "responses": {
+        "low": {
+          "reply": "Do not mistake the distribution for universal charity. It is chiefly registered Roman citizens who qualify; many women, children, enslaved people, migrants, and the poor outside the rolls do not receive it directly.",
+          "favourChange": 1,
+          "source": "Suetonius, Life of Augustus, 40; Cassius Dio, Roman History, 55.10"
+        },
+        "mid": {
+          "reply": "The grain list is limited, chiefly to registered citizens of Rome. It does not cover every resident: women, children, enslaved people, newcomers, and many poor families may still depend on their household or employer.",
+          "favourChange": 3,
+          "source": "Suetonius, Life of Augustus, 40; Cassius Dio, Roman History, 55.10"
+        },
+        "high": {
+          "reply": "Not everyone receives public grain. The rolls chiefly serve eligible citizens, leaving many residents to find food by other means. Rome's crowds are larger than any list of recipients.",
+          "favourChange": 4,
+          "source": "Suetonius, Life of Augustus, 40; Cassius Dio, Roman History, 55.10"
+        }
+      }
+    },
+    {
+      "id": "grain-numbers",
+      "hint": "how many citizens received grain",
+      "minScore": 2,
+      "keywords": [
+        { "word": "how many", "weight": 3 },
+        { "word": "number", "weight": 2 },
+        { "word": "population", "weight": 2 },
+        { "word": "hundred thousand", "weight": 3 },
+        { "word": "200000", "weight": 3 },
+        { "word": "320000", "weight": 3 },
+        { "word": "recipients", "weight": 2 },
+        { "word": "people", "weight": 1 },
+        { "word": "citizens", "weight": 1 }
+      ],
+      "responses": {
+        "low": {
+          "reply": "The count changed over the years. In my own account I recorded a distribution to 200,000 people in one year; that is a count of recipients for that distribution, not the population of Rome.",
+          "favourChange": 2,
+          "source": "Res Gestae Divi Augusti, 15"
+        },
+        "mid": {
+          "reply": "There was no single fixed number. My record gives 200,000 recipients for one distribution. Rome's total population was much larger, and the number on the grain rolls changed over time.",
+          "favourChange": 4,
+          "source": "Res Gestae Divi Augusti, 15; Suetonius, Life of Augustus, 40"
+        },
+        "high": {
+          "reply": "My own record names 200,000 recipients for one distribution. Do not confuse that figure with the whole population of Rome: it was the number helped on that occasion, and the rolls did not include everyone.",
+          "favourChange": 5,
+          "source": "Res Gestae Divi Augusti, 15; Suetonius, Life of Augustus, 40"
+        }
+      }
+    },
+    {
+      "id": "games",
+      "hint": "the public games and festivals",
+      "minScore": 2,
+      "keywords": [
+        { "word": "games", "weight": 3 },
+        { "word": "spectacle", "weight": 3 },
+        { "word": "entertainment", "weight": 2 },
+        { "word": "festival", "weight": 2 },
+        { "word": "show", "weight": 1 },
+        { "word": "theatre", "weight": 2 },
+        { "word": "theater", "weight": 2 },
+        { "word": "race", "weight": 2 },
+        { "word": "gladiator", "weight": 1 }
+      ],
+      "responses": {
+        "low": {
+          "reply": "The games are not all blood and noise. Rome holds public festivals with chariot races, theatre, and other performances. I have sponsored games, but their purpose is also religious: honour the gods and bring the city together.",
+          "favourChange": 1,
+          "source": "Res Gestae Divi Augusti, 22; Suetonius, Life of Augustus, 43"
+        },
+        "mid": {
+          "reply": "Romans gather for races, plays, and festivals in honour of the gods. I have paid for public games myself. They entertain the crowd, certainly, but they are also civic and religious occasions—not just a diversion from hunger.",
+          "favourChange": 3,
+          "source": "Res Gestae Divi Augusti, 22; Suetonius, Life of Augustus, 43"
+        },
+        "high": {
+          "reply": "I have given Rome games on a grand scale: races, performances, and spectacles in the city's public spaces. The people enjoy them; the gods are honoured; and citizens meet as one community.",
+          "favourChange": 4,
+          "source": "Res Gestae Divi Augusti, 22; Suetonius, Life of Augustus, 43"
+        }
+      }
+    },
+    {
+      "id": "circus-maximus",
+      "hint": "the Circus Maximus",
+      "minScore": 2,
+      "keywords": [
+        { "word": "circus maximus", "weight": 4 },
+        { "word": "chariot", "weight": 3 },
+        { "word": "chariots", "weight": 3 },
+        { "word": "race", "weight": 2 },
+        { "word": "racing", "weight": 2 },
+        { "word": "racetrack", "weight": 3 },
+        { "word": "circus", "weight": 1 },
+        { "word": "obelisks", "weight": 2 }
+      ],
+      "responses": {
+        "low": {
+          "reply": "The Circus Maximus is Rome's great chariot-racing ground, set in the valley between the Palatine and Aventine hills. It existed long before the Colosseum, and I enlarged and adorned it.",
+          "favourChange": 1,
+          "source": "Suetonius, Life of Augustus, 29; Pliny the Elder, Natural History, 36.71"
+        },
+        "mid": {
+          "reply": "At the Circus Maximus, chariots thunder around the track while the crowd watches from the tiers. It lies between the Palatine and Aventine. I improved the old venue and set an Egyptian obelisk there.",
+          "favourChange": 3,
+          "source": "Suetonius, Life of Augustus, 29; Pliny the Elder, Natural History, 36.71"
+        },
+        "high": {
+          "reply": "The Circus Maximus is where Rome gathers for the chariot races. I enlarged it and brought an obelisk from Egypt to adorn it. The people cheer their teams with a passion no senator can command.",
+          "favourChange": 4,
+          "source": "Suetonius, Life of Augustus, 29; Pliny the Elder, Natural History, 36.71"
+        }
+      }
+    },
+    {
+      "id": "gladiators",
+      "hint": "gladiatorial spectacles",
+      "minScore": 2,
+      "keywords": [
+        { "word": "gladiator", "weight": 3 },
+        { "word": "gladiators", "weight": 3 },
+        { "word": "arena", "weight": 2 },
+        { "word": "fight", "weight": 2 },
+        { "word": "combat", "weight": 2 },
+        { "word": "blood", "weight": 1 },
+        { "word": "colosseum", "weight": 1 }
+      ],
+      "responses": {
+        "low": {
+          "reply": "Gladiatorial combats are among the spectacles Romans attend, though not every game includes them. In my record I describe giving three shows in my own name, with about 10,000 men taking part.",
+          "favourChange": 1,
+          "source": "Res Gestae Divi Augusti, 22"
+        },
+        "mid": {
+          "reply": "Some public spectacles include gladiatorial combat. I recorded giving three such shows in my own name, in which about 10,000 men took part. These events are distinct from the chariot races at the Circus Maximus.",
+          "favourChange": 3,
+          "source": "Res Gestae Divi Augusti, 22"
+        },
+        "high": {
+          "reply": "Gladiatorial combat is one part of Roman spectacle, not the whole of it. I gave three shows in my own name; my record says about 10,000 men took part. The races, plays, and religious festivals draw crowds too.",
+          "favourChange": 4,
+          "source": "Res Gestae Divi Augusti, 22"
+        }
+      }
+    },
+    {
+      "id": "supply",
+      "hint": "Rome's grain supply",
+      "minScore": 2,
+      "keywords": [
+        { "word": "supply", "weight": 3 },
+        { "word": "shortage", "weight": 2 },
+        { "word": "ships", "weight": 2 },
+        { "word": "shipments", "weight": 2 },
+        { "word": "import", "weight": 2 },
+        { "word": "imports", "weight": 2 },
+        { "word": "ostia", "weight": 3 },
+        { "word": "port", "weight": 2 },
+        { "word": "harbour", "weight": 2 },
+        { "word": "harbor", "weight": 2 },
+        { "word": "annona", "weight": 3 },
+        { "word": "bread", "weight": 1 }
+      ],
+      "responses": {
+        "low": {
+          "reply": "Rome cannot live on the grain grown in its own fields. Ships bring supplies across the sea, and a storm or delay can empty the markets. Keeping that flow moving is as important as any victory in the Forum.",
+          "favourChange": 1,
+          "source": "Suetonius, Life of Augustus, 18; Cassius Dio, Roman History, 54.1"
+        },
+        "mid": {
+          "reply": "Much of Rome's grain arrives by ship, so the city depends on safe routes, ports, and steady administration. A delay can raise prices and bring hunger. I gave the supply careful attention and assigned officials to oversee it.",
+          "favourChange": 3,
+          "source": "Suetonius, Life of Augustus, 18; Cassius Dio, Roman History, 54.1"
+        },
+        "high": {
+          "reply": "The grain supply is a chain stretching from distant fields to Rome's markets. Ships, ports, storage, and fair distribution must all work. I have learned that a city can be lost through an empty granary as surely as through a lost battle.",
+          "favourChange": 4,
+          "source": "Suetonius, Life of Augustus, 18; Cassius Dio, Roman History, 54.1"
+        }
+      }
+    },
+    {
+      "id": "politics",
+      "hint": "whether public generosity wins loyalty",
+      "minScore": 2,
+      "keywords": [
+        { "word": "control", "weight": 3 },
+        { "word": "distract", "weight": 3 },
+        { "word": "manipulate", "weight": 3 },
+        { "word": "politics", "weight": 2 },
+        { "word": "propaganda", "weight": 2 },
+        { "word": "loyalty", "weight": 2 },
+        { "word": "bribe", "weight": 2 },
+        { "word": "silence", "weight": 2 },
+        { "word": "crowd", "weight": 1 },
+        { "word": "people", "weight": 1 }
+      ],
+      "responses": {
+        "low": {
+          "reply": "A suspicious question, but not an empty one. Generosity earns goodwill and public loyalty matters to any ruler. Yet grain also answers real hunger, and games have religious and civic meaning; neither motive erases the others.",
+          "favourChange": -2,
+          "source": "Res Gestae Divi Augusti, 15, 22; Suetonius, Life of Augustus, 40–43"
+        },
+        "mid": {
+          "reply": "A ruler would be foolish to pretend generosity wins no loyalty. But the grain also answers hunger, and games honour the gods and bring citizens together. In Rome, public duty and political advantage often walk side by side.",
+          "favourChange": 2,
+          "source": "Res Gestae Divi Augusti, 15, 22; Suetonius, Life of Augustus, 40–43"
+        },
+        "high": {
+          "reply": "You understand statecraft. Feeding the city and staging festivals do strengthen my standing, but they are also obligations of leadership. A successful princeps must keep peace, provide for the people, and earn their consent.",
+          "favourChange": 4,
+          "source": "Res Gestae Divi Augusti, 15, 22; Suetonius, Life of Augustus, 40–43"
+        }
+      }
+    },
+    {
+      "id": "poverty",
+      "hint": "the limits of grain relief",
+      "minScore": 2,
+      "keywords": [
+        { "word": "poverty", "weight": 3 },
+        { "word": "poor", "weight": 2 },
+        { "word": "hungry", "weight": 2 },
+        { "word": "hunger", "weight": 2 },
+        { "word": "homeless", "weight": 2 },
+        { "word": "slums", "weight": 2 },
+        { "word": "inequality", "weight": 2 },
+        { "word": "wealth", "weight": 1 },
+        { "word": "everyone", "weight": 1 }
+      ],
+      "responses": {
+        "low": {
+          "reply": "Do you imagine one distribution can cure every hardship in a city this size? The grain list is limited, and rent, work, illness, and fires still trouble ordinary families. Rome's prosperity is not shared equally.",
+          "favourChange": -2,
+          "source": "Suetonius, Life of Augustus, 40; Strabo, Geography, 5.3.8"
+        },
+        "mid": {
+          "reply": "You are right to see the limits. Grain relief reaches eligible citizens, not everyone in need; it cannot solve high rents, insecure work, or overcrowded housing. Rome is richer and more orderly than before, but hardship has not vanished.",
+          "favourChange": 2,
+          "source": "Suetonius, Life of Augustus, 40; Strabo, Geography, 5.3.8"
+        },
+        "high": {
+          "reply": "Rome's greatness does not mean every Roman lives comfortably. The grain distribution helps some citizens, yet the poor still face crowding, uncertain work, and the cost of daily life. A ruler should not confuse order with equality.",
+          "favourChange": 4,
+          "source": "Suetonius, Life of Augustus, 40; Strabo, Geography, 5.3.8"
+        }
+      }
+    },
+    {
+      "id": "colosseum",
+      "hint": "the amphitheatres of my time",
+      "minScore": 2,
+      "keywords": [
+        { "word": "colosseum", "weight": 4 },
+        { "word": "flavian", "weight": 3 },
+        { "word": "amphitheatre", "weight": 2 },
+        { "word": "amphitheater", "weight": 2 },
+        { "word": "built", "weight": 1 },
+        { "word": "where", "weight": 1 }
+      ],
+      "responses": {
+        "low": {
+          "reply": "No. The Colosseum will not be built until long after my death, under the Flavian emperors. In my time Rome has other venues, including an amphitheatre built by Statilius Taurus and the Circus Maximus for races.",
+          "favourChange": 0,
+          "source": "Suetonius, Life of Augustus, 29; Cassius Dio, Roman History, 66.25"
+        },
+        "mid": {
+          "reply": "The Colosseum belongs to a later age; it will be built by the Flavian emperors after my reign. Romans of my day watch games in other places, including Statilius Taurus's amphitheatre, while chariot races fill the Circus Maximus.",
+          "favourChange": 2,
+          "source": "Suetonius, Life of Augustus, 29; Cassius Dio, Roman History, 66.25"
+        },
+        "high": {
+          "reply": "You speak of a monument not yet raised. The Colosseum will come under the Flavians, generations after me. In my Rome, Statilius Taurus has built an amphitheatre, and the Circus Maximus remains the great home of chariot racing.",
+          "favourChange": 3,
+          "source": "Suetonius, Life of Augustus, 29; Cassius Dio, Roman History, 66.25"
+        }
+      }
+    },
+    {
+      "id": "daily-life",
+      "hint": "a day in the life of a Roman citizen",
+      "minScore": 2,
+      "keywords": [
+        { "word": "ordinary", "weight": 2 },
+        { "word": "daily life", "weight": 3 },
+        { "word": "everyday", "weight": 2 },
+        { "word": "population", "weight": 2 },
+        { "word": "city", "weight": 1 },
+        { "word": "live", "weight": 1 },
+        { "word": "citizens", "weight": 1 },
+        { "word": "happy", "weight": 1 },
+        { "word": "people", "weight": 1 }
+      ],
+      "responses": {
+        "low": {
+          "reply": "Rome is not only marble temples and spectacles. Most people rise early for work, buy food in crowded markets, and live in busy neighbourhoods where fire and disease are constant dangers. The city offers opportunity and hardship in equal measure.",
+          "favourChange": 0,
+          "source": "Strabo, Geography, 5.3.7–8; Suetonius, Life of Augustus, 30"
+        },
+        "mid": {
+          "reply": "An ordinary day means work, errands, worship, and bargaining in crowded streets. Many families live in rented multi-storey buildings, while the wealthy keep townhouses. There is excitement in Rome, but also noise, congestion, and the risk of fire.",
+          "favourChange": 2,
+          "source": "Strabo, Geography, 5.3.7–8; Suetonius, Life of Augustus, 30"
+        },
+        "high": {
+          "reply": "The city is alive from dawn: workers, merchants, petitioners, and officials fill its streets. Yet Rome's grandeur hides crowded housing and daily uncertainty. My reforms can improve order; no ruler can make every Roman's life easy.",
+          "favourChange": 3,
+          "source": "Strabo, Geography, 5.3.7–8; Suetonius, Life of Augustus, 30"
+        }
+      }
+    },
+    {
+      "id": "governance",
+      "hint": "how the princeps governs Rome",
+      "minScore": 2,
+      "keywords": [
+        { "word": "rule", "weight": 2 },
+        { "word": "govern", "weight": 3 },
+        { "word": "government", "weight": 3 },
+        { "word": "administration", "weight": 2 },
+        { "word": "senate", "weight": 1 },
+        { "word": "power", "weight": 1 },
+        { "word": "princeps", "weight": 2 },
+        { "word": "emperor", "weight": 1 },
+        { "word": "control", "weight": 1 }
+      ],
+      "responses": {
+        "low": {
+          "reply": "Rome is governed through old offices and the Senate, though my authority as princeps reaches across the state. I claim to have restored the Republic; in practice, the city depends on my decisions and the loyalty of the army.",
+          "favourChange": -2,
+          "source": "Res Gestae Divi Augusti, 34; Cassius Dio, Roman History, 53.12–17"
+        },
+        "mid": {
+          "reply": "I govern as princeps, the leading citizen, while the Senate and magistrates keep their offices. The Republic's forms remain, but I hold lasting authority and command the provinces most vital to Rome. It is a careful balance, not a return to the old order.",
+          "favourChange": 2,
+          "source": "Res Gestae Divi Augusti, 34; Cassius Dio, Roman History, 53.12–17"
+        },
+        "high": {
+          "reply": "I call myself princeps—the first citizen—not king. The Senate and magistrates still serve, while I guide the state and protect its peace. Rome prefers familiar names, even as the balance of power has changed.",
+          "favourChange": 4,
+          "source": "Res Gestae Divi Augusti, 34; Cassius Dio, Roman History, 53.12–17"
+        }
+      }
+    }
+  ],
+  "fallbacks": {
+    "low": {
+      "reply": "Ask me something of the city: its grain, its games, the Circus Maximus, or the lives of its people.",
+      "favourChange": 0,
+      "source": "Augustan Rome"
+    },
+    "mid": {
+      "reply": "There is much to ask of Rome: how grain reaches the people, what happens at the games, or how ordinary citizens live. Which part interests you?",
+      "favourChange": 0,
+      "source": "Augustan Rome"
+    },
+    "high": {
+      "reply": "You have my ear. Ask of the grain supply, our games and races, or the daily life of Rome, and I shall tell you what I can.",
+      "favourChange": 1,
+      "source": "Augustan Rome"
+    }
+  }
+}
