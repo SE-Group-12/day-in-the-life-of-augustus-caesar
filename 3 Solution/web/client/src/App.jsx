@@ -553,7 +553,7 @@ function App() {
         favour: nextFavour,
         messages: nextMessages,
       })
-      refreshSavedChats(chapter.id)
+      refreshSavedChats(chapter.id).catch(() => {})
 
       const unlocked = cleanChapterList(data.unlockedChapters) || unlockedChapters
       const skipped = cleanChapterList(data.skippedChapters) || skippedChapters
@@ -708,29 +708,32 @@ function App() {
     }
   }
 
-  function goToChapter(index) {
-    if (transition || sending || index === chapterIndex) return
-    if (!unlockedChapters.includes(index)) return
-    const target = chapters[index]
-    const targetChatId = readStored(activeChatKey(target.id)) || DEFAULT_CHAT_ID
-    saveProgress({ chapterIndex: index })
-    setTransition(target)
+    function goToChapter(index) {
+      if (transition || sending || index === chapterIndex) return
+      if (!unlockedChapters.includes(index)) return
+      transitionTimers.current.forEach(clearTimeout)
+      transitionTimers.current = []
+      const target = chapters[index]
+      const targetChatId = readStored(activeChatKey(target.id)) || DEFAULT_CHAT_ID
+      saveProgress({ chapterIndex: index })
+      setTransition(target)
 
-    transitionTimers.current = [
-      setTimeout(() => {
-        const saved = chatStateFor(target.id, targetChatId)
-        setChapterIndex(index)
-        setChatId(targetChatId)
-        setSuggestions([])
-        setMessages(saved.messages)
-        setSpeech(saved.speech)
-        setFavourChange(null)
-        setPortrait(neutralPortrait)
-        setReply('')
-      }, TRANSITION_SWAP_AT),
-      setTimeout(() => setTransition(null), TRANSITION_LENGTH),
-    ]
-  }
+      transitionTimers.current = [
+        setTimeout(() => {
+          const saved = chatStateFor(target.id, targetChatId)
+          setChapterIndex(index)
+          setChatId(targetChatId)
+          setSuggestions([])
+          setMessages(saved.messages)
+          setSpeech(saved.speech)
+          setFavourChange(null)
+          setPortrait(neutralPortrait)
+          setReply('')
+        }, TRANSITION_SWAP_AT),
+        setTimeout(() => setTransition(null), TRANSITION_LENGTH),
+      ]
+    }
+
 
   function continueToNextChapter() {
     if (!continueChapter) return
