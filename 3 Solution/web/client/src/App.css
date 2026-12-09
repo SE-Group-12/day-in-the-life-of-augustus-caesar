@@ -1550,3 +1550,28 @@ button.chapter-link:disabled {
 .chapter-link.is-skipped .lock-icon {
   color: var(--imperial-red);
 }
+
+.error-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(139, 44, 34, 0.55);
+  background: #fdf2f0;
+  color: #8b2c22;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.error-dismiss {
+  border: none;
+  background: transparent;
+  color: #8b2c22;
+  font-size: 1.1rem;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0 4px;
+}

@@ -233,6 +233,7 @@ function App() {
   })
   const [messages, setMessages] = useState(() => initialChatState.messages)
   const [reply, setReply] = useState('')
+  const [errorMessage, setErrorMessage] = useState('')
   const [speech, setSpeech] = useState(() => initialChatState.speech)
   const [favourChange, setFavourChange] = useState(null)
   const [portrait, setPortrait] = useState(neutralPortrait)
@@ -530,6 +531,11 @@ function App() {
 
       if (data.ending) setEnding(data.ending)
     } catch (err) {
+      const messageText =
+        err?.name === 'AbortError'
+          ? 'Request timed out: your message could not be completed in time. Please try again.'
+          : 'Could not send your message due to a connection or server error. Please try again.'
+      setErrorMessage(messageText)
       const fallbackText =
         err?.name === 'AbortError'
           ? 'The courier took too long to return from the Forum. Please try again.'
@@ -989,6 +995,20 @@ function App() {
             </section>
           ) : (
             <section className="reply-section" aria-label="Your reply">
+              {errorMessage && (
+                <div className="error-banner" role="alert">
+                  <span>{errorMessage}</span>
+                  <button
+                    type="button"
+                    className="error-dismiss"
+                    aria-label="Dismiss error"
+                    onClick={() => setErrorMessage('')}
+                  >
+                    ×
+                  </button>
+                </div>
+              )}
+
               {chapterComplete && !isFinalChapter && (
                 <div
                   className={`chapter-complete-banner${nextChapterLocked || nextChapterSkipped ? ' is-blocked' : ''}`}
