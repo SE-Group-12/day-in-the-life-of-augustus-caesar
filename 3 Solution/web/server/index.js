@@ -65,6 +65,20 @@ function tokenize(text) {
     .filter(Boolean)
 }
 
+function sanitizeMessage(text) {
+  return String(text)
+    .replace(/[\u0000-\u001F\u007F]/g, ' ')
+    .replace(/[<>]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
+function containsPersonalInformation(text) {
+  const normalized = String(text)
+  return /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/i.test(normalized)
+    || /\b(?:\+\d{1,3}[ -]?)?(?:\(?\d{2,4}\)?[ -]?){2,4}\d{3,4}\b/.test(normalized)
+}
+
 // Common words ignored when comparing a typed question to the suggested ones
 const STOP_WORDS = new Set([
   'a', 'about', 'all', 'am', 'an', 'and', 'are', 'been', 'but', 'by', 'can', 'did', 'didn', 'do', 'does',
@@ -133,11 +147,43 @@ function buildHint(topics, askedTopicIds) {
 }
 
 // Pick the reply Augustus uses and his favour change
-function resolveReply(dialogue, message, currentFavour, askedTopicIds = new Set()) {
+function resolveReply(dialogue, message, currentFavour, askedTopicIds = new Set(), recentYouMessages = []) {
   const mood = getMoodBand(currentFavour)
   const normalized = message.trim().toLowerCase()
   const tokens = tokenize(message)
   const topics = Array.isArray(dialogue?.topics) ? dialogue.topics : []
+
+  const greetings = new Set(['hello', 'hi', 'hey', 'salve', 'good morning', 'good afternoon', 'good evening'])
+  if (greetings.has(normalized)) {
+    return {
+      topicId: 'greeting',
+      mood,
+      speech: 'Salve. I am Augustus, Princeps of Rome. Ask me about grain, the public games, or life in the city.',
+      favourChange: 1,
+      source: 'Augustan Rome',
+    }
+  }
+
+  const unsafeRequest = /\b(nude|sex|porn|hate|kill|bomb|weapon|suicide)\b/i.test(normalized)
+  if (unsafeRequest) {
+    return {
+      topicId: 'safety',
+      mood,
+      speech: 'Let us keep our conversation within the history and life of Rome. Ask me about its people, government, grain supply, or public games.',
+      favourChange: 0,
+      source: 'Augustan Rome',
+    }
+  }
+
+  if (recentYouMessages.some((text) => text.trim().toLowerCase() === normalized)) {
+    return {
+      topicId: 'repetition',
+      mood,
+      speech: 'You have asked that already. I shall answer the same history no differently: consider a related question about Rome, or ask for the limits of what the record tells us.',
+      favourChange: 0,
+      source: 'Augustan Rome',
+    }
+  }
 
   // Check if the player clicked a suggested reply mapped directly to a topicId
   // or typed something close to one
@@ -277,6 +323,19 @@ app.post('/api/chat', async (req, res) => {
     return res.status(400).json({ error: 'Message is required' })
   }
 
+  const cleanMessage = sanitizeMessage(message)
+  if (!cleanMessage) {
+    return res.status(400).json({ error: 'Message is required' })
+  }
+  if (cleanMessage.length > 500) {
+    return res.status(400).json({ error: 'Message must be 500 characters or fewer' })
+  }
+  if (containsPersonalInformation(cleanMessage)) {
+    return res.status(400).json({
+      error: 'Please do not send email addresses or phone numbers. This conversation is for Roman history.',
+    })
+  }
+
   try {
     let dialogue = null
     try {
@@ -297,14 +356,18 @@ app.post('/api/chat', async (req, res) => {
       }
     }
 
-    const cleanMessage = message.trim()
     const currentFavour = Number(chat.favour) || 0
     const askedTopicIds = getAskedTopicIds(dialogue, chat.messages)
+    const recentYouMessages = (chat.messages || [])
+      .filter((entry) => entry.speaker === 'You')
+      .map((entry) => String(entry.text || ''))
+      .slice(-10)
     const { topicId, speech, favourChange, source } = resolveReply(
       dialogue,
       cleanMessage,
       currentFavour,
       askedTopicIds,
+      recentYouMessages,
     )
     const nextFavour = Math.min(100, Math.max(0, currentFavour + favourChange))
 

@@ -141,6 +141,7 @@ function App() {
       : initialMessages,
   )
   const [reply, setReply] = useState('')
+  const [replyError, setReplyError] = useState('')
   const [speech, setSpeech] = useState(() => {
     if (Array.isArray(cached?.messages) && cached.messages.length > 0) {
       const lastAugustus = [...cached.messages].reverse().find((m) => m.speaker === 'Augustus')
@@ -151,6 +152,7 @@ function App() {
   const [favourChange, setFavourChange] = useState(null)
   const [portrait, setPortrait] = useState(neutralPortrait)
   const [sending, setSending] = useState(false)
+  const chatHistoryRef = useRef(null)
   // Scripted questions from the server's dialogue file: { text, tone: 'raise' | 'lower', topicId }
   const [suggestions, setSuggestions] = useState([])
   // The chapter shown on the title card while moving between chapters, or null
@@ -189,6 +191,11 @@ function App() {
     mobileBreakpoint.addEventListener('change', updatePanels)
     return () => mobileBreakpoint.removeEventListener('change', updatePanels)
   }, [])
+
+  useEffect(() => {
+    if (!chatLogOpen || !chatHistoryRef.current) return
+    chatHistoryRef.current.scrollTop = chatHistoryRef.current.scrollHeight
+  }, [messages, chatLogOpen])
 
   // Stop any running chapter transition if the page is closed mid-way
   useEffect(() => () => transitionTimers.current.forEach(clearTimeout), [])
@@ -264,6 +271,7 @@ function App() {
   async function submitMessage(text) {
     if (!text || sending || chapterComplete) return
     setSending(true)
+    setReplyError('')
 
     try {
       const res = await fetch(`${API_BASE}/api/chat`, {
@@ -278,11 +286,10 @@ function App() {
         }),
       })
 
+      const data = await res.json().catch(() => ({}))
       if (!res.ok) {
-        throw new Error(`Request failed with status ${res.status}`)
+        throw new Error(data.error || `Request failed with status ${res.status}`)
       }
-
-      const data = await res.json()
       const nextMessages = Array.isArray(data.chat?.messages)
         ? data.chat.messages
         : [
@@ -315,8 +322,12 @@ function App() {
         favour: nextFavour,
         messages: nextMessages,
       })
-    } catch {
-      const fallbackText = 'The courier from the Forum could not be reached. Check that the server is running.'
+      setReply((current) => current.trim() === text.trim() ? '' : current)
+    } catch (error) {
+      const fallbackText = error instanceof Error
+        ? error.message
+        : 'The courier from the Forum could not be reached. Check that the server is running.'
+      setReplyError(fallbackText)
       setSpeech(fallbackText)
       setFavourChange(null)
       setPortrait(neutralPortrait)
@@ -383,11 +394,32 @@ function App() {
     setReply('')
   }
 
+  async function clearCurrentChat() {
+    if (sending) return
+    if (!window.confirm(`Clear the conversation for Chapter ${chapter.numeral}? This cannot be undone.`)) return
+
+    try {
+      const res = await fetch(`${API_BASE}/api/chats/${chapter.id}/${CHAT_ID}`, { method: 'DELETE' })
+      if (!res.ok) throw new Error('Clear failed')
+      localStorage.removeItem(cacheKey(chapter.id))
+    } catch {
+      setReplyError('The conversation could not be cleared. Check that the server is running.')
+      return
+    }
+
+    setMessages([{ speaker: 'Augustus', text: 'Salve, stranger. Let us begin this chapter again.' }])
+    setSpeech('Salve, stranger. Let us begin this chapter again.')
+    setFavour(STARTING_FAVOUR)
+    setFavourChange(null)
+    setPortrait(neutralPortrait)
+    setReply('')
+    setReplyError('')
+  }
+
   function sendCustomReply(event) {
     event.preventDefault()
     const text = reply.trim()
     if (!text) return
-    setReply('')
     submitMessage(text)
   }
 
@@ -581,12 +613,19 @@ function App() {
                 placeholder="Ask Augustus anything…"
                 value={reply}
                 onChange={(event) => setReply(event.target.value)}
-                disabled={sending}
+                maxLength={500}
+                aria-invalid={replyError ? 'true' : 'false'}
+                aria-describedby={replyError ? 'reply-error privacy-note' : 'privacy-note'}
               />
               <button type="submit" disabled={!reply.trim() || sending}>
                 Send <span aria-hidden="true">↗</span>
               </button>
             </form>
+            {replyError && <p id="reply-error" className="reply-error" role="alert">{replyError}</p>}
+            <p id="privacy-note" className="privacy-note">
+              Your questions and replies are saved in this browser and on the local server for this game.
+              Do not enter personal information.
+            </p>
             <div className="suggested-replies">
               {shownReplies.map(({ text }, index) => (
                 <button
@@ -627,7 +666,7 @@ function App() {
           </div>
           {chatLogOpen && (
             <>
-              <div className="chat-history" aria-live="polite">
+              <div className="chat-history" aria-live="polite" ref={chatHistoryRef}>
                 {/* Newest message first. Keys use the original position so React keeps each message stable. */}
                 {messages
                   .map((message, index) => ({ message, index }))
@@ -642,6 +681,14 @@ function App() {
                   </article>
                 ))}
               </div>
+              <button
+                type="button"
+                className="clear-chapter"
+                onClick={clearCurrentChat}
+                disabled={sending}
+              >
+                Clear this chapter
+              </button>
               <p className="panel-footnote">Your conversation is kept here.</p>
             </>
           )}
