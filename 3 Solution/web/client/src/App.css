@@ -1599,3 +1599,7 @@ button.chapter-link:disabled {
   background: #8b2c22;
   color: #ffffff;
 }
+
+.reply-section.is-sending .custom-reply {
+  opacity: 0.85;
+}
