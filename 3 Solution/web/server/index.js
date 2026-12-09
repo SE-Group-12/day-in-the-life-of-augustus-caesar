@@ -32,6 +32,39 @@ const LOW_ENDING_BELOW = 20
 const HIGH_ENDING_FROM = 80
 const STARTING_FAVOUR = 20
 
+const MAX_SAVED_CHATS_PER_CHAPTER = 50
+
+
+async function pruneOldChats(chapterId, keepChatId) {
+  try {
+    const chapterDir = path.join(CHAT_HISTORY_DIR, chapterId)
+    const entries = await fs.readdir(chapterDir, { withFileTypes: true })
+    const jsonFiles = entries.filter((entry) => entry.isFile() && entry.name.endsWith('.json'))
+    if (jsonFiles.length <= MAX_SAVED_CHATS_PER_CHAPTER) return
+
+    const withStats = await Promise.all(
+      jsonFiles.map(async (file) => {
+        const filePath = path.join(chapterDir, file.name)
+        const stat = await fs.stat(filePath)
+        return {
+          chatId: file.name.replace(/\.json$/, ''),
+          filePath,
+          mtimeMs: stat.mtimeMs,
+        }
+      }),
+    )
+
+    withStats.sort((a, b) => b.mtimeMs - a.mtimeMs)
+    const toRemove = withStats
+      .slice(MAX_SAVED_CHATS_PER_CHAPTER)
+      .filter((item) => item.chatId !== keepChatId)
+
+    await Promise.all(toRemove.map((item) => fs.rm(item.filePath, { force: true })))
+  } catch (err) {
+    console.error('pruneOldChats failed:', err)
+  }
+}
+
 function chooseEnding(favour) {
   if (favour < LOW_ENDING_BELOW) return 'exile'
   if (favour >= HIGH_ENDING_FROM) return 'friend'
@@ -675,6 +708,7 @@ app.post('/api/chat', async (req, res) => {
     // Auto-create data/chat-history/ folders if missing
     await fs.mkdir(path.dirname(chatFilePath), { recursive: true })
     await fs.writeFile(chatFilePath, JSON.stringify(updatedChat, null, 2), 'utf8')
+    await pruneOldChats(chapterId, chatId)
 
     // Work out unlocks with the new favour, and save them so they're never lost
     const updatedPlayer = { ...player, favour: nextFavour, zeroFavourStreak, ending: endingId }

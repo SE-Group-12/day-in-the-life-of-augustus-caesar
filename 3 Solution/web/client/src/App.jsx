@@ -26,6 +26,8 @@ const DEFAULT_CHAT_ID = 'chat_1'
 // The whole story takes place over a single day, late in Augustus' life
 const STORY_YEAR = 'AD 12'
 const PROGRESS_KEY = 'augustus_progress'
+const REQUEST_TIMEOUT_MS = 4500
+const INITIAL_LOAD_TIMEOUT_MS = 2500
 
 // The story's chapters, in order. Each one's dialogue lives in server/data/dialogue/<id>.json.
 const chapters = [
@@ -232,6 +234,8 @@ function App() {
   })
   const [messages, setMessages] = useState(() => initialChatState.messages)
   const [reply, setReply] = useState('')
+  const [errorMessage, setErrorMessage] = useState('')
+  const [failedMessage, setFailedMessage] = useState('')
   const [speech, setSpeech] = useState(() => initialChatState.speech)
   const [favourChange, setFavourChange] = useState(null)
   const [portrait, setPortrait] = useState(neutralPortrait)
@@ -321,48 +325,57 @@ function App() {
     return () => mobileBreakpoint.removeEventListener('change', updatePanels)
   }, [])
 
-  useEffect(() => {
-    let ignore = false
+    useEffect(() => {
+      let ignore = false
+      const controller = new AbortController()
+      const timeoutId = setTimeout(() => controller.abort(), INITIAL_LOAD_TIMEOUT_MS)
 
-    async function loadProgressFromServer() {
-      try {
-        const res = await fetch(`${API_BASE}/api/progress/${chatId}`)
-        if (!res.ok) return
-        const data = await res.json()
-        if (ignore) return
-        if (typeof data.favour === 'number') setFavour(data.favour)
-        if (data.ending) {
-          setEnding(data.ending)
-          setEndingRevealed(true)
-          setPortrait(endingPortraits[data.ending.id] || neutralPortrait)
-        }
-        const unlocked = cleanChapterList(data.unlockedChapters)
-        if (unlocked) {
-          const skipped = cleanChapterList(data.skippedChapters) || []
-          setUnlockedChapters(unlocked)
-          setSkippedChapters(skipped)
-          if (!unlocked.includes(readProgress().chapterIndex)) {
-            const furthest = Math.max(0, ...unlocked)
-            const nextId = readStored(activeChatKey(chapters[furthest].id)) || DEFAULT_CHAT_ID
-            const saved = chatStateFor(chapters[furthest].id, nextId)
-            setChapterIndex(furthest)
-            setChatId(nextId)
-            setMessages(saved.messages)
-            setSpeech(saved.speech)
-            saveProgress({ chapterIndex: furthest })
+      async function loadProgressFromServer() {
+        try {
+          const res = await fetch(`${API_BASE}/api/progress/${chatId}`, {
+            signal: controller.signal,
+          })
+          if (!res.ok) return
+          const data = await res.json()
+          if (ignore) return
+          if (typeof data.favour === 'number') setFavour(data.favour)
+          if (data.ending) {
+            setEnding(data.ending)
+            setEndingRevealed(true)
+            setPortrait(endingPortraits[data.ending.id] || neutralPortrait)
           }
-          saveProgress({ unlockedChapters: unlocked, skippedChapters: skipped, favour: data.favour })
+          const unlocked = cleanChapterList(data.unlockedChapters)
+          if (unlocked) {
+            const skipped = cleanChapterList(data.skippedChapters) || []
+            setUnlockedChapters(unlocked)
+            setSkippedChapters(skipped)
+            if (!unlocked.includes(readProgress().chapterIndex)) {
+              const furthest = Math.max(0, ...unlocked)
+              const nextId = readStored(activeChatKey(chapters[furthest].id)) || DEFAULT_CHAT_ID
+              const saved = chatStateFor(chapters[furthest].id, nextId)
+              setChapterIndex(furthest)
+              setChatId(nextId)
+              setMessages(saved.messages)
+              setSpeech(saved.speech)
+              saveProgress({ chapterIndex: furthest })
+            }
+            saveProgress({ unlockedChapters: unlocked, skippedChapters: skipped, favour: data.favour })
+          }
+        } catch {
+          // Keep cached values until server is reachable
+        } finally {
+          clearTimeout(timeoutId)
         }
-      } catch {
-        // Keep cached values until server is reachable
       }
-    }
 
-    loadProgressFromServer()
-    return () => {
-      ignore = true
-    }
-  }, [chatId])
+      loadProgressFromServer()
+      return () => {
+        ignore = true
+        clearTimeout(timeoutId)
+        controller.abort()
+      }
+    }, [chatId])
+
 
   useEffect(
     () => () => {
@@ -372,99 +385,123 @@ function App() {
     [],
   )
 
-  useEffect(() => {
-    let ignore = false
+    useEffect(() => {
+      let ignore = false
+      const controller = new AbortController()
+      const timeoutId = setTimeout(() => controller.abort(), INITIAL_LOAD_TIMEOUT_MS)
 
-    async function loadSuggestions() {
-      try {
-        const res = await fetch(`${API_BASE}/api/dialogue/${chapter.id}/suggestions`)
-        if (!res.ok) return
-        const data = await res.json()
-        if (ignore) return
-        if (Array.isArray(data.suggestions)) setSuggestions(data.suggestions)
+      async function loadSuggestions() {
+        try {
+          const res = await fetch(`${API_BASE}/api/dialogue/${chapter.id}/suggestions`, {
+            signal: controller.signal,
+          })
+          if (!res.ok) return
+          const data = await res.json()
+          if (ignore) return
+          if (Array.isArray(data.suggestions)) setSuggestions(data.suggestions)
 
-        if (data.openingLine) {
-          setIntroText(data.openingLine)
-          setMessages((current) =>
-            current.every((message) => message.speaker === 'Augustus')
-              ? [{ speaker: 'Augustus', text: data.openingLine }]
-              : current,
-          )
-          setSpeech((current) => (current === initialMessages[0].text ? data.openingLine : current))
-        }
-      } catch {
-        // No suggestions if server isn't reachable
-      }
-    }
-
-    loadSuggestions()
-    return () => {
-      ignore = true
-    }
-  }, [chapter.id])
-
-  async function refreshSavedChats(targetChapterId = chapter.id) {
-    try {
-      const res = await fetch(`${API_BASE}/api/chats/${targetChapterId}`)
-      if (!res.ok) return []
-      const data = await res.json()
-      const list = Array.isArray(data.chats) ? data.chats : []
-      setSavedChats(list)
-      return list
-    } catch {
-      return []
-    }
-  }
-
-  useEffect(() => {
-    let ignore = false
-
-    async function loadChapterState() {
-      writeStored(activeChatKey(chapter.id), chatId)
-
-      const list = await refreshSavedChats(chapter.id)
-      if (ignore) return
-
-      const isSaved = list.some((item) => item.chatId === chatId)
-      if (!isSaved && chatId !== DEFAULT_CHAT_ID) return
-
-      try {
-        const res = await fetch(`${API_BASE}/api/chats/${chapter.id}/${chatId}`)
-        if (!res.ok) return
-        const data = await res.json()
-        if (ignore) return
-
-        if (Array.isArray(data.messages) && data.messages.length > 0) {
-          setMessages(data.messages)
-          const lastAugustus = [...data.messages].reverse().find((m) => m.speaker === 'Augustus')
-          if (lastAugustus?.text) {
-            setSpeech(lastAugustus.text)
+          if (data.openingLine) {
+            setIntroText(data.openingLine)
+            setMessages((current) =>
+              current.every((message) => message.speaker === 'Augustus')
+                ? [{ speaker: 'Augustus', text: data.openingLine }]
+                : current,
+            )
+            setSpeech((current) => (current === initialMessages[0].text ? data.openingLine : current))
           }
+        } catch {
+          // No suggestions if server isn't reachable
+        } finally {
+          clearTimeout(timeoutId)
         }
-        writeCachedChat(chapter.id, chatId, {
-          favour: typeof data.favour === 'number' ? data.favour : STARTING_FAVOUR,
-          messages: Array.isArray(data.messages) ? data.messages : initialMessages,
-        })
+      }
+
+      loadSuggestions()
+      return () => {
+        ignore = true
+        clearTimeout(timeoutId)
+        controller.abort()
+      }
+    }, [chapter.id])
+
+
+    async function refreshSavedChats(targetChapterId = chapter.id, signal) {
+      try {
+        const res = await fetch(`${API_BASE}/api/chats/${targetChapterId}`, signal ? { signal } : undefined)
+        if (!res.ok) return []
+        const data = await res.json()
+        const list = Array.isArray(data.chats) ? data.chats : []
+        setSavedChats(list)
+        return list
       } catch {
-        // Stay on cached or default state if server isn't reachable yet
+        return []
       }
     }
 
-    loadChapterState()
+    useEffect(() => {
+      let ignore = false
+      const controller = new AbortController()
+      const timeoutId = setTimeout(() => controller.abort(), INITIAL_LOAD_TIMEOUT_MS)
 
-    return () => {
-      ignore = true
-    }
-  }, [chapter.id, chatId])
+      async function loadChapterState() {
+        writeStored(activeChatKey(chapter.id), chatId)
 
-  async function submitMessage(text) {
+        const list = await refreshSavedChats(chapter.id, controller.signal)
+        if (ignore) return
+
+        const isSaved = list.some((item) => item.chatId === chatId)
+        if (!isSaved && chatId !== DEFAULT_CHAT_ID) return
+
+        try {
+          const res = await fetch(`${API_BASE}/api/chats/${chapter.id}/${chatId}`, {
+            signal: controller.signal,
+          })
+          if (!res.ok) return
+          const data = await res.json()
+          if (ignore) return
+
+          if (Array.isArray(data.messages) && data.messages.length > 0) {
+            setMessages(data.messages)
+            const lastAugustus = [...data.messages].reverse().find((m) => m.speaker === 'Augustus')
+            if (lastAugustus?.text) {
+              setSpeech(lastAugustus.text)
+            }
+          }
+          writeCachedChat(chapter.id, chatId, {
+            favour: typeof data.favour === 'number' ? data.favour : STARTING_FAVOUR,
+            messages: Array.isArray(data.messages) ? data.messages : initialMessages,
+          })
+        } catch {
+          // Stay on cached or default state if server isn't reachable yet
+        } finally {
+          clearTimeout(timeoutId)
+        }
+      }
+
+      loadChapterState()
+
+      return () => {
+        ignore = true
+        clearTimeout(timeoutId)
+        controller.abort()
+      }
+    }, [chapter.id, chatId])
+
+
+    async function submitMessage(text) {
     if (!text || sending || ending) return
     setSending(true)
+    setErrorMessage('')
+    setFailedMessage('')
+
+    const controller = new AbortController()
+    const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS)
 
     try {
       const res = await fetch(`${API_BASE}/api/chat`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        signal: controller.signal,
         body: JSON.stringify({
           chapterId: chapter.id,
           chatId,
@@ -479,7 +516,7 @@ function App() {
           revealEnding(error.ending)
           return
         }
-        throw new Error(`Request failed with status ${res.status}`)
+        throw new Error(error?.error || `Request failed with status ${res.status}`)
       }
 
       const data = await res.json()
@@ -502,6 +539,7 @@ function App() {
       setSpeech(data.speech)
       setFavour(nextFavour)
       setFavourChange(delta === 0 ? null : delta)
+      setReply('')
 
       if (delta > 0) {
         setPortrait(pickPortrait(pleasedPortraits, portrait))
@@ -515,7 +553,7 @@ function App() {
         favour: nextFavour,
         messages: nextMessages,
       })
-      refreshSavedChats(chapter.id)
+      refreshSavedChats(chapter.id).catch(() => {})
 
       const unlocked = cleanChapterList(data.unlockedChapters) || unlockedChapters
       const skipped = cleanChapterList(data.skippedChapters) || skippedChapters
@@ -524,12 +562,17 @@ function App() {
       saveProgress({ favour: nextFavour, unlockedChapters: unlocked, skippedChapters: skipped })
 
       if (data.ending) setEnding(data.ending)
-    } catch {
-      const fallbackText = 'The courier from the Forum could not be reached. Check that the server is running.'
-      setSpeech(fallbackText)
+    } catch (err) {
+      const messageText =
+        err?.name === 'AbortError'
+          ? 'Request timed out: your message could not be completed in time.'
+          : 'Could not send your message due to a connection or server error.'
+      setErrorMessage(messageText)
+      setFailedMessage(text)
       setFavourChange(null)
       setPortrait(neutralPortrait)
     } finally {
+      clearTimeout(timeoutId)
       setSending(false)
     }
   }
@@ -644,6 +687,7 @@ function App() {
     setFavour(STARTING_FAVOUR)
     setFavourChange(null)
     setPortrait(neutralPortrait)
+    setErrorMessage('')
     setReply('')
   }
 
@@ -652,6 +696,7 @@ function App() {
     setChatId(targetChatId)
     setFavourChange(null)
     setPortrait(neutralPortrait)
+    setErrorMessage('')
     setReply('')
 
     const local = readCachedChat(chapter.id, targetChatId)
@@ -663,29 +708,32 @@ function App() {
     }
   }
 
-  function goToChapter(index) {
-    if (transition || sending || index === chapterIndex) return
-    if (!unlockedChapters.includes(index)) return
-    const target = chapters[index]
-    const targetChatId = readStored(activeChatKey(target.id)) || DEFAULT_CHAT_ID
-    saveProgress({ chapterIndex: index })
-    setTransition(target)
+    function goToChapter(index) {
+      if (transition || sending || index === chapterIndex) return
+      if (!unlockedChapters.includes(index)) return
+      transitionTimers.current.forEach(clearTimeout)
+      transitionTimers.current = []
+      const target = chapters[index]
+      const targetChatId = readStored(activeChatKey(target.id)) || DEFAULT_CHAT_ID
+      saveProgress({ chapterIndex: index })
+      setTransition(target)
 
-    transitionTimers.current = [
-      setTimeout(() => {
-        const saved = chatStateFor(target.id, targetChatId)
-        setChapterIndex(index)
-        setChatId(targetChatId)
-        setSuggestions([])
-        setMessages(saved.messages)
-        setSpeech(saved.speech)
-        setFavourChange(null)
-        setPortrait(neutralPortrait)
-        setReply('')
-      }, TRANSITION_SWAP_AT),
-      setTimeout(() => setTransition(null), TRANSITION_LENGTH),
-    ]
-  }
+      transitionTimers.current = [
+        setTimeout(() => {
+          const saved = chatStateFor(target.id, targetChatId)
+          setChapterIndex(index)
+          setChatId(targetChatId)
+          setSuggestions([])
+          setMessages(saved.messages)
+          setSpeech(saved.speech)
+          setFavourChange(null)
+          setPortrait(neutralPortrait)
+          setReply('')
+        }, TRANSITION_SWAP_AT),
+        setTimeout(() => setTransition(null), TRANSITION_LENGTH),
+      ]
+    }
+
 
   function continueToNextChapter() {
     if (!continueChapter) return
@@ -735,9 +783,14 @@ function App() {
     event.preventDefault()
     const text = reply.trim()
     if (!text) return
-    setReply('')
     submitMessage(text)
   }
+
+  function retryLastMessage() {
+    if (!failedMessage || sending) return
+    submitMessage(failedMessage)
+  }
+
 
   return (
     <div className="game-screen">
@@ -978,7 +1031,37 @@ function App() {
               </div>
             </section>
           ) : (
-            <section className="reply-section" aria-label="Your reply">
+            <section className={sending ? 'reply-section is-sending' : 'reply-section'} aria-label="Your reply">
+              {errorMessage && (
+                <div className="error-banner" role="alert">
+                  <span>{errorMessage}</span>
+                  <div className="error-actions">
+                    {failedMessage && (
+                      <button
+                        type="button"
+                        className="error-retry"
+                        onClick={retryLastMessage}
+                        disabled={sending}
+                      >
+                        Retry
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className="error-dismiss"
+                      aria-label="Dismiss error"
+                      onClick={() => {
+                        setErrorMessage('')
+                        setFailedMessage('')
+                      }}
+                    >
+                      ×
+                    </button>
+                  </div>
+                </div>
+              )}
+
+
               {chapterComplete && !isFinalChapter && (
                 <div
                   className={`chapter-complete-banner${nextChapterLocked || nextChapterSkipped ? ' is-blocked' : ''}`}
@@ -1022,7 +1105,7 @@ function App() {
                   onChange={(event) => setReply(event.target.value)}
                 />
                 <button type="submit" disabled={!reply.trim() || sending}>
-                  Send <span aria-hidden="true">↗</span>
+                  {sending ? 'Sending…' : <>Send <span aria-hidden="true">↗</span></>}
                 </button>
               </form>
               <div className="suggested-replies">
