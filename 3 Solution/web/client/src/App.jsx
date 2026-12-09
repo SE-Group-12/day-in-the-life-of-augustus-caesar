@@ -234,6 +234,7 @@ function App() {
   const [messages, setMessages] = useState(() => initialChatState.messages)
   const [reply, setReply] = useState('')
   const [errorMessage, setErrorMessage] = useState('')
+  const [failedMessage, setFailedMessage] = useState('')
   const [speech, setSpeech] = useState(() => initialChatState.speech)
   const [favourChange, setFavourChange] = useState(null)
   const [portrait, setPortrait] = useState(neutralPortrait)
@@ -462,6 +463,8 @@ function App() {
     async function submitMessage(text) {
     if (!text || sending || ending) return
     setSending(true)
+    setErrorMessage('')
+    setFailedMessage('')
 
     const controller = new AbortController()
     const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS)
@@ -485,7 +488,7 @@ function App() {
           revealEnding(error.ending)
           return
         }
-        throw new Error(`Request failed with status ${res.status}`)
+        throw new Error(error?.error || `Request failed with status ${res.status}`)
       }
 
       const data = await res.json()
@@ -508,6 +511,7 @@ function App() {
       setSpeech(data.speech)
       setFavour(nextFavour)
       setFavourChange(delta === 0 ? null : delta)
+      setReply('')
 
       if (delta > 0) {
         setPortrait(pickPortrait(pleasedPortraits, portrait))
@@ -533,14 +537,10 @@ function App() {
     } catch (err) {
       const messageText =
         err?.name === 'AbortError'
-          ? 'Request timed out: your message could not be completed in time. Please try again.'
-          : 'Could not send your message due to a connection or server error. Please try again.'
+          ? 'Request timed out: your message could not be completed in time.'
+          : 'Could not send your message due to a connection or server error.'
       setErrorMessage(messageText)
-      const fallbackText =
-        err?.name === 'AbortError'
-          ? 'The courier took too long to return from the Forum. Please try again.'
-          : 'The courier from the Forum could not be reached. Check that the server is running.'
-      setSpeech(fallbackText)
+      setFailedMessage(text)
       setFavourChange(null)
       setPortrait(neutralPortrait)
     } finally {
@@ -548,7 +548,6 @@ function App() {
       setSending(false)
     }
   }
-
 
   function revealEnding(endingToShow = ending) {
     if (!endingToShow) return
@@ -751,9 +750,14 @@ function App() {
     event.preventDefault()
     const text = reply.trim()
     if (!text) return
-    setReply('')
     submitMessage(text)
   }
+
+  function retryLastMessage() {
+    if (!failedMessage || sending) return
+    submitMessage(failedMessage)
+  }
+
 
   return (
     <div className="game-screen">
@@ -998,16 +1002,32 @@ function App() {
               {errorMessage && (
                 <div className="error-banner" role="alert">
                   <span>{errorMessage}</span>
-                  <button
-                    type="button"
-                    className="error-dismiss"
-                    aria-label="Dismiss error"
-                    onClick={() => setErrorMessage('')}
-                  >
-                    ×
-                  </button>
+                  <div className="error-actions">
+                    {failedMessage && (
+                      <button
+                        type="button"
+                        className="error-retry"
+                        onClick={retryLastMessage}
+                        disabled={sending}
+                      >
+                        Retry
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className="error-dismiss"
+                      aria-label="Dismiss error"
+                      onClick={() => {
+                        setErrorMessage('')
+                        setFailedMessage('')
+                      }}
+                    >
+                      ×
+                    </button>
+                  </div>
                 </div>
               )}
+
 
               {chapterComplete && !isFinalChapter && (
                 <div

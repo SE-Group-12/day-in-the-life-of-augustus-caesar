@@ -1575,3 +1575,27 @@ button.chapter-link:disabled {
   cursor: pointer;
   padding: 0 4px;
 }
+
+.error-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.error-retry {
+  border: 1px solid #8b2c22;
+  border-radius: 999px;
+  padding: 3px 10px;
+  background: #ffffff;
+  color: #8b2c22;
+  font-family: Georgia, serif;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.error-retry:hover:not(:disabled) {
+  background: #8b2c22;
+  color: #ffffff;
+}
