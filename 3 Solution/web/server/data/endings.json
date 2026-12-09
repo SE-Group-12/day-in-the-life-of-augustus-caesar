@@ -1,0 +1,14 @@
+{
+  "exile": {
+    "title": "Exile",
+    "speech": "Enough. You have insulted my family, my name and Rome itself. There is a town on the shores of the Black Sea where a poet who displeased me now writes his sad verses. You will keep him company. Guards, see our guest to the harbour."
+  },
+  "citizen": {
+    "title": "A Citizen of Rome",
+    "speech": "The day is ending, and so is our conversation. You have been honest, if not always wise. Take this coin with my face on it and remember the day you spoke with Augustus. Go in peace, citizen."
+  },
+  "friend": {
+    "title": "Friend of Augustus",
+    "speech": "Few have spoken with me as you have today. From tomorrow, you will take a seat in the Senate, and you will be known as a friend of Augustus. Rome needs people like you when I am gone. Now tell me, have I played my part well? Then applaud as I leave the stage."
+  }
+}

@@ -1,0 +1,531 @@
+{
+  "chapterId": "chapter-2",
+  "title": "The Senate",
+  "openingLine": "So, you return. The Senate meets today, and every senator in it has a question for me. What is yours?",
+  "suggestedReplies": [
+    {
+      "text": "Why did you ally with Antony and Lepidus?",
+      "topicId": "q2-triumvirate",
+      "tone": "raise"
+    },
+    {
+      "text": "What happened to Lepidus?",
+      "topicId": "q2-lepidus",
+      "tone": "raise"
+    },
+    {
+      "text": "How did you defeat Sextus Pompey?",
+      "topicId": "q2-sextus",
+      "tone": "raise"
+    },
+    {
+      "text": "Why did Rome turn against Antony?",
+      "topicId": "q2-antony-fall",
+      "tone": "raise"
+    },
+    {
+      "text": "Tell me about the Battle of Actium.",
+      "topicId": "q2-actium",
+      "tone": "raise"
+    },
+    {
+      "text": "What do you think of the Senate?",
+      "topicId": "q2-senate",
+      "tone": "raise"
+    },
+    {
+      "text": "What was your triumph like?",
+      "topicId": "q2-triumph",
+      "tone": "raise"
+    },
+    {
+      "text": "How did you reform the Senate?",
+      "topicId": "q2-senate-reform",
+      "tone": "raise"
+    },
+    {
+      "text": "Tell me about your sister Octavia.",
+      "topicId": "q2-octavia",
+      "tone": "raise"
+    },
+    {
+      "text": "Tell me about Agrippa.",
+      "topicId": "q2-agrippa",
+      "tone": "raise"
+    },
+    {
+      "text": "Didn't you agree to Cicero's death?",
+      "topicId": "q2-cicero",
+      "tone": "lower"
+    },
+    {
+      "text": "You marched an army on Rome to become consul at nineteen.",
+      "topicId": "q2-consul",
+      "tone": "lower"
+    },
+    {
+      "text": "Didn't you hide while Antony won at Philippi?",
+      "topicId": "q2-philippi-hide",
+      "tone": "lower"
+    },
+    {
+      "text": "How many Romans died in your civil wars?",
+      "topicId": "q2-civil-wars",
+      "tone": "lower"
+    },
+    {
+      "text": "Weren't you and Antony once like brothers?",
+      "topicId": "q2-antony-brothers",
+      "tone": "lower"
+    },
+    {
+      "text": "Why did you have Caesarion killed?",
+      "topicId": "q2-caesarion",
+      "tone": "lower"
+    },
+    {
+      "text": "Did you drive Cleopatra to her death?",
+      "topicId": "q2-cleopatra",
+      "tone": "lower"
+    },
+    {
+      "text": "Why did you wear armour into the Senate?",
+      "topicId": "q2-armour",
+      "tone": "lower"
+    },
+    {
+      "text": "Isn't Egypt just your private treasure chest?",
+      "topicId": "q2-egypt-treasure",
+      "tone": "lower"
+    },
+    {
+      "text": "Doesn't the Senate just do what you say now?",
+      "topicId": "q2-puppet",
+      "tone": "lower"
+    }
+  ],
+  "topics": [
+    {
+      "id": "q2-triumvirate",
+      "minScore": 3,
+      "hint": "the Triumvirate",
+      "keywords": [
+        { "word": "triumvirate", "weight": 3 },
+        { "word": "triumvir", "weight": 3 },
+        { "word": "ally", "weight": 3 },
+        { "word": "alliance", "weight": 3 },
+        { "word": "allied", "weight": 3 },
+        { "word": "lepidus", "weight": 2 },
+        { "word": "antony", "weight": 1 },
+        { "word": "together", "weight": 1 },
+        { "word": "team up", "weight": 3 },
+        { "word": "teamed up", "weight": 3 },
+        { "word": "join", "weight": 2 },
+        { "word": "joined", "weight": 2 }
+      ],
+      "responses": {
+        "mid": {
+          "reply": "Alone, none of us could avenge Caesar. Together, as the Triumvirate, we held the strength of Rome's legions.",
+          "favourChange": 5
+        }
+      }
+    },
+    {
+      "id": "q2-lepidus",
+      "minScore": 3,
+      "hint": "the fate of Lepidus",
+      "keywords": [
+        { "word": "lepidus", "weight": 3 },
+        { "word": "sicily", "weight": 3 },
+        { "word": "priesthood", "weight": 3 },
+        { "word": "pontifex", "weight": 3 },
+        { "word": "deserted", "weight": 2 },
+        { "word": "mercy", "weight": 2 }
+      ],
+      "responses": {
+        "mid": {
+          "reply": "He tried to take Sicily for himself, and his legions deserted to me. I let him live and keep his priesthood. Mercy costs little when you have already won.",
+          "favourChange": 5
+        }
+      }
+    },
+    {
+      "id": "q2-sextus",
+      "minScore": 3,
+      "hint": "Sextus Pompey",
+      "keywords": [
+        { "word": "sextus", "weight": 3 },
+        { "word": "pompey", "weight": 3 },
+        { "word": "pompeius", "weight": 3 },
+        { "word": "pirates", "weight": 3 },
+        { "word": "naulochus", "weight": 3 },
+        { "word": "blockade", "weight": 2 }
+      ],
+      "responses": {
+        "mid": {
+          "reply": "His pirates starved Rome by blocking the grain ships. Agrippa crushed his fleet at Naulochus, and the bread flowed again.",
+          "favourChange": 5
+        }
+      }
+    },
+    {
+      "id": "q2-antony-fall",
+      "minScore": 3,
+      "hint": "why Rome turned on Antony",
+      "keywords": [
+        { "word": "turn against", "weight": 3 },
+        { "word": "turned against", "weight": 3 },
+        { "word": "betray", "weight": 2 },
+        { "word": "betrayed", "weight": 2 },
+        { "word": "alexandria", "weight": 3 },
+        { "word": "donations", "weight": 3 },
+        { "word": "antony", "weight": 1 },
+        { "word": "cleopatra", "weight": 1 },
+        { "word": "hate", "weight": 2 },
+        { "word": "hated", "weight": 2 },
+        { "word": "turn on", "weight": 3 },
+        { "word": "turned on", "weight": 3 },
+        { "word": "antony like", "weight": 3 },
+        { "word": "about antony", "weight": 3 },
+        { "word": "about mark antony", "weight": 3 }
+      ],
+      "responses": {
+        "mid": {
+          "reply": "He gave Roman lands to Cleopatra's children and wished to be buried in Alexandria. A Roman who forgets Rome cannot lead it.",
+          "favourChange": 5
+        }
+      }
+    },
+    {
+      "id": "q2-actium",
+      "minScore": 3,
+      "hint": "the Battle of Actium",
+      "keywords": [
+        { "word": "actium", "weight": 3 },
+        { "word": "sea battle", "weight": 3 },
+        { "word": "naval", "weight": 2 },
+        { "word": "battle", "weight": 1 },
+        { "word": "fleet", "weight": 1 },
+        { "word": "ships", "weight": 1 }
+      ],
+      "responses": {
+        "mid": {
+          "reply": "Antony and Cleopatra met us at sea. When her ships fled, he abandoned his own men to follow her. His fleet surrendered to me.",
+          "favourChange": 5
+        }
+      }
+    },
+    {
+      "id": "q2-senate",
+      "minScore": 3,
+      "hint": "the Senate",
+      "keywords": [
+        { "word": "senate", "weight": 3 },
+        { "word": "senators", "weight": 2 },
+        { "word": "think", "weight": 1 },
+        { "word": "opinion", "weight": 2 },
+        { "word": "curia", "weight": 3 },
+        { "word": "senate house", "weight": 2 }
+      ],
+      "responses": {
+        "mid": {
+          "reply": "It is the oldest voice in Rome. I would rather have six hundred senators argue beside me than rule without them.",
+          "favourChange": 5
+        }
+      }
+    },
+    {
+      "id": "q2-triumph",
+      "minScore": 3,
+      "hint": "my triumph",
+      "keywords": [
+        { "word": "triumph", "weight": 3 },
+        { "word": "parade", "weight": 3 },
+        { "word": "celebration", "weight": 3 },
+        { "word": "celebrate", "weight": 3 },
+        { "word": "procession", "weight": 3 },
+        { "word": "illyricum", "weight": 3 }
+      ],
+      "responses": {
+        "mid": {
+          "reply": "Three days of celebration, for Illyricum, Actium and Egypt. All of Rome lined the streets.",
+          "favourChange": 5
+        }
+      }
+    },
+    {
+      "id": "q2-senate-reform",
+      "minScore": 3,
+      "hint": "my reform of the Senate",
+      "keywords": [
+        { "word": "reform", "weight": 3 },
+        { "word": "reformed", "weight": 3 },
+        { "word": "change", "weight": 2 },
+        { "word": "changed", "weight": 2 },
+        { "word": "thousand", "weight": 2 },
+        { "word": "six hundred", "weight": 3 },
+        { "word": "unworthy", "weight": 3 },
+        { "word": "senate", "weight": 1 }
+      ],
+      "responses": {
+        "mid": {
+          "reply": "It had swollen past a thousand men, some of them unworthy. I cut it back to six hundred and restored its dignity.",
+          "favourChange": 5
+        }
+      }
+    },
+    {
+      "id": "q2-octavia",
+      "minScore": 3,
+      "hint": "my sister Octavia",
+      "keywords": [
+        { "word": "octavia", "weight": 3 },
+        { "word": "sister", "weight": 3 },
+        { "word": "sibling", "weight": 3 },
+        { "word": "siblings", "weight": 3 }
+      ],
+      "responses": {
+        "mid": {
+          "reply": "The best of us. She married Antony to keep the peace between us, and he left her for Cleopatra. Still she raised his children as her own.",
+          "favourChange": 5
+        }
+      }
+    },
+    {
+      "id": "q2-agrippa",
+      "minScore": 3,
+      "hint": "my friend Agrippa",
+      "keywords": [
+        { "word": "agrippa", "weight": 3 },
+        { "word": "friend", "weight": 2 },
+        { "word": "pantheon", "weight": 3 },
+        { "word": "aqueducts", "weight": 3 },
+        { "word": "baths", "weight": 2 },
+        { "word": "right hand", "weight": 3 }
+      ],
+      "responses": {
+        "mid": {
+          "reply": "My friend since boyhood and my right hand. He won my battles at sea and gave Rome baths, aqueducts and the Pantheon.",
+          "favourChange": 5
+        }
+      }
+    },
+    {
+      "id": "q2-cicero",
+      "minScore": 3,
+      "keywords": [
+        { "word": "cicero", "weight": 3 },
+        { "word": "proscriptions", "weight": 3 },
+        { "word": "proscription", "weight": 3 },
+        { "word": "orator", "weight": 2 },
+        { "word": "death", "weight": 1 }
+      ],
+      "responses": {
+        "mid": {
+          "reply": "I defended Cicero for two days before Antony had his way. Do not lecture me on the price of peace.",
+          "favourChange": -5
+        }
+      }
+    },
+    {
+      "id": "q2-consul",
+      "minScore": 3,
+      "keywords": [
+        { "word": "consul", "weight": 3 },
+        { "word": "consulship", "weight": 3 },
+        { "word": "marched", "weight": 3 },
+        { "word": "march on rome", "weight": 3 },
+        { "word": "mutina", "weight": 3 },
+        { "word": "nineteen", "weight": 2 },
+        { "word": "army", "weight": 1 }
+      ],
+      "responses": {
+        "mid": {
+          "reply": "The Senate denied me what I had earned at Mutina. I merely reminded them.",
+          "favourChange": -5
+        }
+      }
+    },
+    {
+      "id": "q2-philippi-hide",
+      "minScore": 3,
+      "keywords": [
+        { "word": "hide", "weight": 3 },
+        { "word": "hid", "weight": 3 },
+        { "word": "hiding", "weight": 3 },
+        { "word": "coward", "weight": 3 },
+        { "word": "cowardly", "weight": 3 },
+        { "word": "philippi", "weight": 2 },
+        { "word": "fever", "weight": 2 },
+        { "word": "marsh", "weight": 2 }
+      ],
+      "responses": {
+        "mid": {
+          "reply": "I lay sick with fever. Yet Brutus and Cassius are dead, and here I stand.",
+          "favourChange": -5
+        }
+      }
+    },
+    {
+      "id": "q2-civil-wars",
+      "minScore": 3,
+      "keywords": [
+        { "word": "civil war", "weight": 3 },
+        { "word": "civil wars", "weight": 3 },
+        { "word": "how many died", "weight": 3 },
+        { "word": "died", "weight": 2 },
+        { "word": "deaths", "weight": 3 },
+        { "word": "killed", "weight": 2 },
+        { "word": "casualties", "weight": 3 },
+        { "word": "bloodshed", "weight": 3 },
+        { "word": "wars", "weight": 2 },
+        { "word": "war", "weight": 1 },
+        { "word": "perusia", "weight": 3 }
+      ],
+      "responses": {
+        "mid": {
+          "reply": "Too many, on every side. I did not begin these wars, but I am the one who ended them. Count that instead.",
+          "favourChange": -5
+        }
+      }
+    },
+    {
+      "id": "q2-antony-brothers",
+      "minScore": 3,
+      "keywords": [
+        { "word": "brothers", "weight": 3 },
+        { "word": "brother", "weight": 3 },
+        { "word": "friends", "weight": 2 },
+        { "word": "once friends", "weight": 3 },
+        { "word": "rival", "weight": 2 },
+        { "word": "rivals", "weight": 2 },
+        { "word": "rivalry", "weight": 2 },
+        { "word": "antony", "weight": 1 }
+      ],
+      "responses": {
+        "mid": {
+          "reply": "He was Caesar's friend and my sister's husband, nothing more. A brother would not have raised legions against me.",
+          "favourChange": -5
+        }
+      }
+    },
+    {
+      "id": "q2-caesarion",
+      "minScore": 3,
+      "keywords": [
+        { "word": "caesarion", "weight": 3 },
+        { "word": "ptolemy", "weight": 2 },
+        { "word": "son of caesar", "weight": 3 },
+        { "word": "caesar's son", "weight": 3 },
+        { "word": "half brother", "weight": 3 }
+      ],
+      "responses": {
+        "mid": {
+          "reply": "Too many Caesars is not good. Rome needed one heir to Caesar, not two.",
+          "favourChange": -5
+        }
+      }
+    },
+    {
+      "id": "q2-cleopatra",
+      "minScore": 3,
+      "keywords": [
+        { "word": "cleopatra", "weight": 2 },
+        { "word": "serpent", "weight": 3 },
+        { "word": "snake", "weight": 3 },
+        { "word": "asp", "weight": 3 },
+        { "word": "suicide", "weight": 3 },
+        { "word": "her death", "weight": 3 },
+        { "word": "queen", "weight": 1 },
+        { "word": "die", "weight": 1 },
+        { "word": "died", "weight": 1 },
+        { "word": "dead", "weight": 1 }
+      ],
+      "responses": {
+        "mid": {
+          "reply": "I wanted her alive, to walk in my triumph. She chose the serpent instead.",
+          "favourChange": -5
+        }
+      }
+    },
+    {
+      "id": "q2-armour",
+      "minScore": 3,
+      "keywords": [
+        { "word": "armour", "weight": 3 },
+        { "word": "armor", "weight": 3 },
+        { "word": "breastplate", "weight": 3 },
+        { "word": "assassination", "weight": 2 },
+        { "word": "afraid", "weight": 2 },
+        { "word": "scared", "weight": 2 },
+        { "word": "fear", "weight": 2 },
+        { "word": "senators", "weight": 1 },
+        { "word": "dangerous", "weight": 2 },
+        { "word": "danger", "weight": 2 }
+      ],
+      "responses": {
+        "mid": {
+          "reply": "Some senators had reason to hate me. A wise man trusts his friends and still wears a breastplate.",
+          "favourChange": -5
+        }
+      }
+    },
+    {
+      "id": "q2-egypt-treasure",
+      "minScore": 3,
+      "keywords": [
+        { "word": "treasure", "weight": 3 },
+        { "word": "private", "weight": 3 },
+        { "word": "personal", "weight": 3 },
+        { "word": "wealth", "weight": 3 },
+        { "word": "money", "weight": 3 },
+        { "word": "rich", "weight": 2 },
+        { "word": "own", "weight": 1 },
+        { "word": "egypt", "weight": 1 }
+      ],
+      "responses": {
+        "mid": {
+          "reply": "Egypt feeds Rome. Better in my hands than in some ambitious senator's.",
+          "favourChange": -5
+        }
+      }
+    },
+    {
+      "id": "q2-puppet",
+      "minScore": 3,
+      "keywords": [
+        { "word": "puppet", "weight": 3 },
+        { "word": "puppets", "weight": 3 },
+        { "word": "obey", "weight": 3 },
+        { "word": "obeys", "weight": 3 },
+        { "word": "what you say", "weight": 3 },
+        { "word": "rubber stamp", "weight": 3 },
+        { "word": "control", "weight": 2 },
+        { "word": "senate", "weight": 1 }
+      ],
+      "responses": {
+        "mid": {
+          "reply": "The Senate debates, votes and governs its provinces. That I am usually right is not my fault.",
+          "favourChange": -5
+        }
+      }
+    }
+  ],
+  "fallbacks": {
+    "low": {
+      "reply": "Speak plainly, or waste no more of the Princeps' time.",
+      "favourChange": -2,
+      "source": "Suetonius, Life of Augustus, 51"
+    },
+    "mid": {
+      "reply": "An interesting question. In Rome, every answer carries a consequence.",
+      "favourChange": 0,
+      "source": "Cassius Dio, Roman History, 53.11"
+    },
+    "high": {
+      "reply": "Even when your words stray from statecraft, I value your candour. What else weighs on your mind?",
+      "favourChange": 1,
+      "source": "Suetonius, Life of Augustus, 53"
+    }
+  }
+}
