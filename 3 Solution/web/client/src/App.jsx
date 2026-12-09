@@ -22,7 +22,7 @@ import augustusPleased from './assets/augustus-pleased.png'
 import augustusMoved from './assets/augustus-moved.png'
 
 const API_BASE = 'http://localhost:3001'
-const CHAT_ID = 'chat_1'
+const DEFAULT_CHAT_ID = 'chat_1'
 // The whole story takes place over a single day, late in Augustus' life
 const STORY_YEAR = 'AD 12'
 const PROGRESS_KEY = 'augustus_progress'
@@ -36,7 +36,7 @@ const chapters = [
     tagline: 'The city awakens',
     background: forumTemple,
     location: 'THE ROMAN FORUM',
-    sceneDescription: "The Roman Forum at first light",
+    sceneDescription: 'The Roman Forum at first light',
   },
   {
     id: 'chapter-2',
@@ -45,7 +45,7 @@ const chapters = [
     tagline: 'Among the senators',
     background: forumTempleDay,
     location: 'THE ROMAN FORUM',
-    sceneDescription: "The Roman Forum by day",
+    sceneDescription: 'The Roman Forum by day',
   },
   // minFavour is only shown to the player; the server enforces it (CHAPTER_REQUIREMENTS in server/index.js)
   {
@@ -121,6 +121,18 @@ const endingPortraits = {
 // read it before the ending screen opens (ms). They can also press Continue to open it sooner.
 const ENDING_SCREEN_DELAY = 2500
 
+function createNewChatId() {
+  return `chat_${Date.now()}`
+}
+
+function activeChatKey(chapterId) {
+  return `augustus_active_chat_${chapterId}`
+}
+
+function cacheKey(chapterId, chatId) {
+  return `augustus_chat_${chapterId}_${chatId}`
+}
+
 // Picks an expression from the list, never the same one twice in a row.
 function pickPortrait(portraits, current) {
   const options = portraits.filter((portrait) => portrait !== current)
@@ -137,10 +149,6 @@ function hashString(text) {
 const initialMessages = [
   { speaker: 'Augustus', text: 'Salve, stranger. I am Augustus, Princeps of Rome. What would you know of my city?' },
 ]
-
-function cacheKey(chapterId) {
-  return `augustus_chat_${chapterId}_${CHAT_ID}`
-}
 
 function readStored(key) {
   try {
@@ -159,21 +167,13 @@ function writeStored(key, data) {
   }
 }
 
-const readCachedChat = (chapterId) => readStored(cacheKey(chapterId))
-const writeCachedChat = (chapterId, data) => writeStored(cacheKey(chapterId), data)
+const readCachedChat = (chapterId, chatId) => readStored(cacheKey(chapterId, chatId))
+const writeCachedChat = (chapterId, chatId, data) => writeStored(cacheKey(chapterId, chatId), data)
 
-// The player's progress across the whole story, saved in the browser:
-// - chapterIndex: the chapter being viewed
-// - unlockedChapters: the chapters the player can enter (earlier ones can be revisited)
-// - skippedChapters: chapters closed for good because their favour requirement can't be met
-// - favour: Augustus' favour, shared by every chapter (null if not saved yet)
-// Favour and the chapter lists are only a display cache: the server decides them, and the page
-// replaces them with the server's values as soon as it hears back. Editing them changes nothing.
 function readProgress() {
   const progress = readStored(PROGRESS_KEY)
   const clampIndex = (value) => Math.min(Math.max(value, 0), chapters.length - 1)
   const chapterIndex = clampIndex(Number.isInteger(progress?.chapterIndex) ? progress.chapterIndex : 0)
-  // Older saves only kept the furthest chapter reached
   const savedMax = Number.isInteger(progress?.maxChapterIndex) ? progress.maxChapterIndex : 0
   const unlockedChapters = Array.isArray(progress?.unlockedChapters)
     ? progress.unlockedChapters
@@ -186,16 +186,15 @@ function readProgress() {
   }
 }
 
-// Keeps only real chapter numbers from the server's lists
-const cleanChapterList = (list) => (Array.isArray(list) ? list.filter((i) => Number.isInteger(i) && chapters[i]) : null)
+const cleanChapterList = (list) =>
+  Array.isArray(list) ? list.filter((i) => Number.isInteger(i) && chapters[i]) : null
 
 function saveProgress(changes) {
   writeStored(PROGRESS_KEY, { ...readProgress(), ...changes })
 }
 
-// A chapter's saved conversation from the browser cache, or its opening state
-function chatStateFor(chapterId) {
-  const cachedChat = readCachedChat(chapterId)
+function chatStateFor(chapterId, chatId) {
+  const cachedChat = readCachedChat(chapterId, chatId)
   const messages =
     Array.isArray(cachedChat?.messages) && cachedChat.messages.length > 0 ? cachedChat.messages : initialMessages
   const lastAugustus = [...messages].reverse().find((message) => message.speaker === 'Augustus')
@@ -210,53 +209,60 @@ function App() {
   const chapter = chapters[chapterIndex]
   const nextChapter = chapters[chapterIndex + 1]
 
+  const [chatId, setChatId] = useState(
+    () => readStored(activeChatKey(chapter.id)) || DEFAULT_CHAT_ID,
+  )
+  const [savedChats, setSavedChats] = useState([])
+  const [introText, setIntroText] = useState(initialMessages[0].text)
+
   const [chaptersOpen, setChaptersOpen] = useState(
     () => !window.matchMedia('(max-width: 700px)').matches,
   )
   const [chatLogOpen, setChatLogOpen] = useState(
     () => !window.matchMedia('(max-width: 700px)').matches,
   )
+  const [chatsListOpen, setChatsListOpen] = useState(true)
+
+  const initialChatState = chatStateFor(chapter.id, chatId)
+
   const [favour, setFavour] = useState(() => {
     const saved = readProgress().favour
     if (saved !== null) return saved
-    // Older saves kept favour only in the chapter's chat
-    const chapterFavour = chatStateFor(chapter.id).favour
-    return typeof chapterFavour === 'number' ? chapterFavour : STARTING_FAVOUR
+    return typeof initialChatState.favour === 'number' ? initialChatState.favour : STARTING_FAVOUR
   })
-  const [messages, setMessages] = useState(() => chatStateFor(chapter.id).messages)
+  const [messages, setMessages] = useState(() => initialChatState.messages)
   const [reply, setReply] = useState('')
-  const [speech, setSpeech] = useState(() => chatStateFor(chapter.id).speech)
+  const [speech, setSpeech] = useState(() => initialChatState.speech)
   const [favourChange, setFavourChange] = useState(null)
   const [portrait, setPortrait] = useState(neutralPortrait)
   const [sending, setSending] = useState(false)
-  // Scripted questions from the server's dialogue file: { text, tone: 'raise' | 'lower', topicId }
   const [suggestions, setSuggestions] = useState([])
-  // The chapter shown on the title card while moving between chapters, or null
   const [transition, setTransition] = useState(null)
   const transitionTimers = useRef([])
-  // The ending the player reached ({ id, title, speech }), or null while the story is still going
+  const chatHistoryRef = useRef(null)
+
   const [ending, setEnding] = useState(null)
   const [endingScreenOpen, setEndingScreenOpen] = useState(false)
-  // False while the player is still reading his last answer; the ending text stays hidden until then
   const [endingRevealed, setEndingRevealed] = useState(false)
   const endingTimer = useRef(null)
   const endingPending = Boolean(ending) && !endingRevealed
+
+  useEffect(() => {
+    if (!chatLogOpen || !chatHistoryRef.current) return
+    chatHistoryRef.current.scrollTop = 0
+  }, [messages.length, chatLogOpen])
 
   const exchanges = messages.filter((message) => message.speaker === 'You').length
   const rankIndex = favourRanks.findLastIndex((rank) => favour >= rank.min)
   const currentRank = favourRanks[rankIndex]
   const nextRank = favourRanks[rankIndex + 1]
 
-  // Offer one question from each pool, picked afresh every turn so the conversation doesn't follow a
-  // fixed order. Unasked questions come first; once a pool is used up its old questions return,
-  // marked as asked. A question counts as asked if its topic came up, clicked or typed.
   const playerMessages = messages.filter((message) => message.speaker === 'You')
   const askedTopicIds = new Set(playerMessages.map((message) => message.topicId).filter(Boolean))
   const askedTexts = new Set(playerMessages.map((message) => message.text.trim().toLowerCase()))
-  const isAsked = (item) => askedTopicIds.has(item.topicId) || askedTexts.has(item.text.trim().toLowerCase())
+  const isAsked = (item) =>
+    askedTopicIds.has(item.topicId) || askedTexts.has(item.text.trim().toLowerCase())
 
-  // Normal chapters finish after CHAPTER_LENGTH questions. The final chapter instead counts its
-  // final questions, and asking the last of them ends the story.
   const isFinalChapter = chapterIndex === chapters.length - 1
   const chapterLength = isFinalChapter && suggestions.length > 0 ? suggestions.length : CHAPTER_LENGTH
   const progressCount = Math.min(
@@ -265,22 +271,24 @@ function App() {
   )
   const chapterProgress = Math.round((progressCount / chapterLength) * 100)
   const chapterComplete = progressCount >= chapterLength
-  // This chapter is done but the next one needs more favour (the server decides; this is for the message)
   const nextChapterSkipped = skippedChapters.includes(chapterIndex + 1)
   const nextChapterLocked =
     Boolean(nextChapter?.minFavour) &&
     chapterComplete &&
     !unlockedChapters.includes(chapterIndex + 1) &&
     !nextChapterSkipped
-  // Where "Continue" goes: the next open chapter, jumping over any that were skipped
   const continueIndex = unlockedChapters.filter((index) => index > chapterIndex).sort((a, b) => a - b)[0]
   const continueChapter = chapters[continueIndex]
-  // Pair each question with Augustus' answer for the chat log, newest first
+
   const chatExchanges = []
   messages.forEach((message, index) => {
     if (message.ending && !endingRevealed) return
     if (message.speaker === 'You') {
-      chatExchanges.push({ key: index, number: chatExchanges.filter((e) => e.question).length + 1, question: message })
+      chatExchanges.push({
+        key: index,
+        number: chatExchanges.filter((e) => e.question).length + 1,
+        question: message,
+      })
     } else {
       const last = chatExchanges.at(-1)
       if (last?.question && !last.answer) last.answer = message
@@ -289,7 +297,7 @@ function App() {
   })
   chatExchanges.reverse()
 
-  const turnSeed = `${chapter.id}:${exchanges}`
+  const turnSeed = `${chapter.id}:${chatId}:${exchanges}`
   const nextQuestion = (tone) => {
     const pool = suggestions.filter((item) => item.tone === tone)
     const unasked = pool.filter((item) => !isAsked(item))
@@ -300,7 +308,6 @@ function App() {
     return pick && { ...pick, asked: unasked.length === 0 }
   }
   const shownReplies = [nextQuestion('raise'), nextQuestion('lower')].filter(Boolean)
-  // Swap sides on some turns so the favour-raising question isn't always first
   if (hashString(turnSeed) % 2 === 1) shownReplies.reverse()
 
   useEffect(() => {
@@ -314,18 +321,16 @@ function App() {
     return () => mobileBreakpoint.removeEventListener('change', updatePanels)
   }, [])
 
-  // Load the player's favour and unlocked chapters from the server, which is the only source of truth
   useEffect(() => {
     let ignore = false
 
     async function loadProgressFromServer() {
       try {
-        const res = await fetch(`${API_BASE}/api/progress/${CHAT_ID}`)
+        const res = await fetch(`${API_BASE}/api/progress/${chatId}`)
         if (!res.ok) return
         const data = await res.json()
         if (ignore) return
         if (typeof data.favour === 'number') setFavour(data.favour)
-        // A finished story stays finished after reloading
         if (data.ending) {
           setEnding(data.ending)
           setEndingRevealed(true)
@@ -336,11 +341,12 @@ function App() {
           const skipped = cleanChapterList(data.skippedChapters) || []
           setUnlockedChapters(unlocked)
           setSkippedChapters(skipped)
-          // If the browser was on a chapter that isn't really open, move to the furthest open one
           if (!unlocked.includes(readProgress().chapterIndex)) {
             const furthest = Math.max(0, ...unlocked)
-            const saved = chatStateFor(chapters[furthest].id)
+            const nextId = readStored(activeChatKey(chapters[furthest].id)) || DEFAULT_CHAT_ID
+            const saved = chatStateFor(chapters[furthest].id, nextId)
             setChapterIndex(furthest)
+            setChatId(nextId)
             setMessages(saved.messages)
             setSpeech(saved.speech)
             saveProgress({ chapterIndex: furthest })
@@ -348,7 +354,7 @@ function App() {
           saveProgress({ unlockedChapters: unlocked, skippedChapters: skipped, favour: data.favour })
         }
       } catch {
-        // Keep the cached values until the server can be reached
+        // Keep cached values until server is reachable
       }
     }
 
@@ -356,9 +362,8 @@ function App() {
     return () => {
       ignore = true
     }
-  }, [])
+  }, [chatId])
 
-  // Stop any running chapter transition or ending timer if the page is closed mid-way
   useEffect(
     () => () => {
       transitionTimers.current.forEach(clearTimeout)
@@ -367,7 +372,6 @@ function App() {
     [],
   )
 
-  // Load the chapter's scripted questions from the backend.
   useEffect(() => {
     let ignore = false
 
@@ -379,8 +383,8 @@ function App() {
         if (ignore) return
         if (Array.isArray(data.suggestions)) setSuggestions(data.suggestions)
 
-        // Use this chapter's own opening line if the conversation hasn't started yet
         if (data.openingLine) {
+          setIntroText(data.openingLine)
           setMessages((current) =>
             current.every((message) => message.speaker === 'Augustus')
               ? [{ speaker: 'Augustus', text: data.openingLine }]
@@ -389,7 +393,7 @@ function App() {
           setSpeech((current) => (current === initialMessages[0].text ? data.openingLine : current))
         }
       } catch {
-        // No suggestions if the server isn't reachable; typed questions still show the error message
+        // No suggestions if server isn't reachable
       }
     }
 
@@ -399,13 +403,33 @@ function App() {
     }
   }, [chapter.id])
 
-  // Fetch saved chat from the backend on load if it exists.
+  async function refreshSavedChats(targetChapterId = chapter.id) {
+    try {
+      const res = await fetch(`${API_BASE}/api/chats/${targetChapterId}`)
+      if (!res.ok) return []
+      const data = await res.json()
+      const list = Array.isArray(data.chats) ? data.chats : []
+      setSavedChats(list)
+      return list
+    } catch {
+      return []
+    }
+  }
+
   useEffect(() => {
     let ignore = false
 
-    async function loadChatFromServer() {
+    async function loadChapterState() {
+      writeStored(activeChatKey(chapter.id), chatId)
+
+      const list = await refreshSavedChats(chapter.id)
+      if (ignore) return
+
+      const isSaved = list.some((item) => item.chatId === chatId)
+      if (!isSaved && chatId !== DEFAULT_CHAT_ID) return
+
       try {
-        const res = await fetch(`${API_BASE}/api/chats/${chapter.id}/${CHAT_ID}`)
+        const res = await fetch(`${API_BASE}/api/chats/${chapter.id}/${chatId}`)
         if (!res.ok) return
         const data = await res.json()
         if (ignore) return
@@ -417,8 +441,7 @@ function App() {
             setSpeech(lastAugustus.text)
           }
         }
-        // Favour isn't taken from the chat file: it's shared across chapters and kept in the progress save
-        writeCachedChat(chapter.id, {
+        writeCachedChat(chapter.id, chatId, {
           favour: typeof data.favour === 'number' ? data.favour : STARTING_FAVOUR,
           messages: Array.isArray(data.messages) ? data.messages : initialMessages,
         })
@@ -427,11 +450,12 @@ function App() {
       }
     }
 
-    loadChatFromServer()
+    loadChapterState()
+
     return () => {
       ignore = true
     }
-  }, [chapter.id])
+  }, [chapter.id, chatId])
 
   async function submitMessage(text) {
     if (!text || sending || ending) return
@@ -443,13 +467,12 @@ function App() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           chapterId: chapter.id,
-          chatId: CHAT_ID,
+          chatId,
           message: text,
         }),
       })
 
       if (!res.ok) {
-        // The story already ended (for example in another tab): show that ending
         const error = await res.json().catch(() => null)
         if (error?.ending) {
           setEnding(error.ending)
@@ -488,20 +511,18 @@ function App() {
         setPortrait(neutralPortrait)
       }
 
-      writeCachedChat(chapter.id, {
+      writeCachedChat(chapter.id, chatId, {
         favour: nextFavour,
         messages: nextMessages,
       })
-      // The server decides when the next chapter unlocks (after enough questions here)
-      // (or skips one whose favour requirement can no longer be met)
+      refreshSavedChats(chapter.id)
+
       const unlocked = cleanChapterList(data.unlockedChapters) || unlockedChapters
       const skipped = cleanChapterList(data.skippedChapters) || skippedChapters
       setUnlockedChapters(unlocked)
       setSkippedChapters(skipped)
       saveProgress({ favour: nextFavour, unlockedChapters: unlocked, skippedChapters: skipped })
 
-      // The story has ended. Augustus' answer to this question still types out as normal; the
-      // ending screen opens once it has finished and the player has had a moment to read it.
       if (data.ending) setEnding(data.ending)
     } catch {
       const fallbackText = 'The courier from the Forum could not be reached. Check that the server is running.'
@@ -513,7 +534,6 @@ function App() {
     }
   }
 
-  // Show the ending: switch to Augustus' ending face and closing words, then open the ending screen
   function revealEnding(endingToShow = ending) {
     if (!endingToShow) return
     clearTimeout(endingTimer.current)
@@ -524,8 +544,6 @@ function App() {
     setPortrait(endingPortraits[endingToShow.id] || neutralPortrait)
   }
 
-  // Called when Augustus finishes typing a line. If the story has just ended, give the player
-  // time to read his last answer, then open the ending.
   function handleSpeechTyped() {
     if (!endingPending || endingTimer.current) return
     endingTimer.current = setTimeout(() => revealEnding(), ENDING_SCREEN_DELAY)
@@ -535,19 +553,129 @@ function App() {
     submitMessage(text)
   }
 
-  // Switch to any unlocked chapter, earlier or later. Plays the title-card transition and swaps
-  // the chapter while the screen is covered. Favour carries over.
+  function removeCachedChat(targetChapterId, targetChatId) {
+    try {
+      localStorage.removeItem(cacheKey(targetChapterId, targetChatId))
+    } catch {
+      // Ignore storage errors
+    }
+  }
+
+  function resetActiveViewToIntro() {
+    const freshChatId = createNewChatId()
+    const freshMessages = [{ speaker: 'Augustus', text: introText }]
+
+    setChatId(freshChatId)
+    writeStored(activeChatKey(chapter.id), freshChatId)
+    setMessages(freshMessages)
+    setSpeech(introText)
+    setFavour(STARTING_FAVOUR)
+    setFavourChange(null)
+    setPortrait(neutralPortrait)
+    setReply('')
+  }
+
+  async function deleteConversation(targetChatId, event) {
+    if (event) event.stopPropagation()
+    if (sending || !targetChatId) return
+
+    try {
+      const res = await fetch(`${API_BASE}/api/chats/${chapter.id}/${targetChatId}`, {
+        method: 'DELETE',
+      })
+      if (!res.ok) throw new Error('Delete failed')
+    } catch {
+      setSpeech('Could not delete that conversation because the server could not be reached.')
+      return
+    }
+
+    removeCachedChat(chapter.id, targetChatId)
+    const remaining = savedChats.filter((item) => item.chatId !== targetChatId)
+    setSavedChats(remaining)
+
+    if (targetChatId === chatId) {
+      if (remaining.length > 0) {
+        const nextChat = remaining[0]
+        setChatId(nextChat.chatId)
+        writeStored(activeChatKey(chapter.id), nextChat.chatId)
+      } else {
+        resetActiveViewToIntro()
+      }
+    }
+  }
+
+  async function deleteAllConversations() {
+    if (sending || savedChats.length === 0) return
+    const confirmed = window.confirm(
+      `Delete all ${savedChats.length} saved conversations in ${chapter.title}? This cannot be undone.`,
+    )
+    if (!confirmed) return
+
+    try {
+      const res = await fetch(`${API_BASE}/api/chats/${chapter.id}`, {
+        method: 'DELETE',
+      })
+      if (!res.ok) throw new Error('Delete all failed')
+    } catch {
+      setSpeech('Could not delete conversations because the server could not be reached.')
+      return
+    }
+
+    try {
+      savedChats.forEach((item) => removeCachedChat(chapter.id, item.chatId))
+      removeCachedChat(chapter.id, chatId)
+    } catch {
+      // Ignore storage errors
+    }
+
+    setSavedChats([])
+    resetActiveViewToIntro()
+  }
+
+  function startNewConversation() {
+    if (sending || ending) return
+    const nextChatId = createNewChatId()
+    const freshMessages = [{ speaker: 'Augustus', text: introText }]
+
+    setChatId(nextChatId)
+    writeStored(activeChatKey(chapter.id), nextChatId)
+    setMessages(freshMessages)
+    setSpeech(introText)
+    setFavour(STARTING_FAVOUR)
+    setFavourChange(null)
+    setPortrait(neutralPortrait)
+    setReply('')
+  }
+
+  async function openConversation(targetChatId) {
+    if (sending || targetChatId === chatId) return
+    setChatId(targetChatId)
+    setFavourChange(null)
+    setPortrait(neutralPortrait)
+    setReply('')
+
+    const local = readCachedChat(chapter.id, targetChatId)
+    if (local && Array.isArray(local.messages) && local.messages.length > 0) {
+      setMessages(local.messages)
+      const lastAugustus = [...local.messages].reverse().find((m) => m.speaker === 'Augustus')
+      if (lastAugustus?.text) setSpeech(lastAugustus.text)
+      if (typeof local.favour === 'number') setFavour(local.favour)
+    }
+  }
+
   function goToChapter(index) {
     if (transition || sending || index === chapterIndex) return
     if (!unlockedChapters.includes(index)) return
     const target = chapters[index]
+    const targetChatId = readStored(activeChatKey(target.id)) || DEFAULT_CHAT_ID
     saveProgress({ chapterIndex: index })
     setTransition(target)
 
     transitionTimers.current = [
       setTimeout(() => {
-        const saved = chatStateFor(target.id)
+        const saved = chatStateFor(target.id, targetChatId)
         setChapterIndex(index)
+        setChatId(targetChatId)
         setSuggestions([])
         setMessages(saved.messages)
         setSpeech(saved.speech)
@@ -559,20 +687,17 @@ function App() {
     ]
   }
 
-  // Go to the next open chapter, once the server has unlocked it (skipping any closed chapter)
   function continueToNextChapter() {
     if (!continueChapter) return
     goToChapter(continueIndex)
   }
 
-  // Wipe every chapter's chat (server files and browser cache) and start the story again from Chapter I.
   async function restartChat() {
     if (sending) return
     if (!window.confirm('Restart the story? Your chats, favour and chapter progress will be reset.')) return
 
     try {
-      // One reset for the whole story, so favour and every chapter's questions are cleared together
-      const res = await fetch(`${API_BASE}/api/progress/${CHAT_ID}`, { method: 'DELETE' })
+      const res = await fetch(`${API_BASE}/api/progress/${chatId}`, { method: 'DELETE' })
       if (!res.ok) throw new Error(`Request failed with status ${res.status}`)
     } catch {
       setSpeech('The courier from the Forum could not be reached, so the story was not restarted.')
@@ -580,13 +705,16 @@ function App() {
     }
 
     try {
-      chapters.forEach((item) => localStorage.removeItem(cacheKey(item.id)))
+      Object.keys(localStorage)
+        .filter((key) => key.startsWith('augustus_chat_') || key.startsWith('augustus_active_chat_'))
+        .forEach((key) => localStorage.removeItem(key))
       localStorage.removeItem(PROGRESS_KEY)
     } catch {
       // Ignore storage errors
     }
 
     setChapterIndex(0)
+    setChatId(DEFAULT_CHAT_ID)
     setUnlockedChapters([0])
     setSkippedChapters([])
     setEnding(null)
@@ -676,7 +804,6 @@ function App() {
               </div>
               <strong className="progress-percent">{chapterProgress}%</strong>
             </div>
-            {/* One segment per question, so players can see exactly how many are left */}
             <div
               className="progress-segments"
               role="progressbar"
@@ -749,7 +876,6 @@ function App() {
                             {rowContent}
                           </div>
                         ) : (
-                          // Unlocked chapters can be revisited at any time
                           <button
                             type="button"
                             className={rowClass}
@@ -784,7 +910,6 @@ function App() {
 
           <div className="scene-row">
             <section className="scene-card" aria-label={chapter.sceneDescription}>
-              {/* key makes the image re-mount, so it fades in when the chapter's background changes */}
               <img key={chapter.background} className="scene-background" src={chapter.background} alt="" />
               <img className="scene-portrait" src={portrait.src} alt={portrait.alt} />
               <span className="scene-label">{chapter.location}</span>
@@ -792,7 +917,6 @@ function App() {
 
             <aside className="favour-pillar" aria-label={`Favour: ${favour}%, rank ${currentRank.name}`}>
               <strong className="favour-value">{favour}%</strong>
-              {/* Always rendered so the pillar keeps its height; hidden when there is no change. */}
               <span
                 className={`favour-badge ${
                   favourChange === null ? 'is-empty' : favourChange > 0 ? 'is-positive' : 'is-negative'
@@ -813,7 +937,6 @@ function App() {
             <div className="speech-body">
               <div className="speech-header">
                 <p className="eyebrow">AUGUSTUS</p>
-                {/* Always rendered so the layout doesn't shift; hidden when there is no change. */}
                 <p
                   className={`favour-feedback ${
                     favourChange === null ? 'is-empty' : favourChange > 0 ? 'is-positive' : 'is-negative'
@@ -823,7 +946,6 @@ function App() {
                   Favour {favourChange === null ? '0' : `${favourChange > 0 ? '+' : ''}${favourChange}`}%
                 </p>
               </div>
-              {/* Keyed by message count too, so a repeated line still types out again */}
               <TypewriterText
                 key={`${messages.length}:${speech}`}
                 className="speech-text"
@@ -856,71 +978,70 @@ function App() {
               </div>
             </section>
           ) : (
-          <section className="reply-section" aria-label="Your reply">
-            {/* Once the chapter's questions are done, players can keep talking or move on when ready */}
-            {chapterComplete && !isFinalChapter && (
-              <div
-                className={`chapter-complete-banner${nextChapterLocked || nextChapterSkipped ? ' is-blocked' : ''}`}
-              >
-                <p>
-                  <strong>Chapter {chapter.numeral} complete.</strong>{' '}
-                  {!nextChapter
-                    ? 'Your story with Augustus is complete.'
-                    : nextChapterSkipped
-                      ? `Augustus will not open his home to you, so Chapter ${nextChapter.numeral} is closed. Your story continues in Chapter ${continueChapter?.numeral}.`
-                      : nextChapterLocked
-                        ? `Chapter ${nextChapter.numeral} needs ${nextChapter.minFavour}% favour and you have ${favour}%. Win Augustus over, here or in an earlier chapter.`
-                        : `You stand as a ${currentRank.name}. Keep talking, or move on when ready.`}
-                </p>
-                {continueChapter && (
-                  <button
-                    type="button"
-                    className="chapter-continue"
-                    onClick={continueToNextChapter}
-                    disabled={Boolean(transition) || sending}
-                  >
-                    {chatStateFor(continueChapter.id).messages.some((message) => message.speaker === 'You')
-                      ? 'Return to'
-                      : 'Continue to'}{' '}
-                    Chapter{' '}
-                    {continueChapter.numeral} <span aria-hidden="true">↗</span>
-                  </button>
-                )}
-              </div>
-            )}
-            <p className="eyebrow">WHAT WILL YOU SAY?</p>
-            <form className="custom-reply" onSubmit={sendCustomReply}>
-              <label className="visually-hidden" htmlFor="custom-reply-input">Ask Augustus anything</label>
-              <input
-                id="custom-reply-input"
-                type="text"
-                placeholder="Ask Augustus anything…"
-                value={reply}
-                onChange={(event) => setReply(event.target.value)}
-                disabled={sending}
-              />
-              <button type="submit" disabled={!reply.trim() || sending}>
-                Send <span aria-hidden="true">↗</span>
-              </button>
-            </form>
-            <div className="suggested-replies">
-              {shownReplies.map(({ text, asked }, index) => (
-                <button
-                  key={text}
-                  type="button"
-                  className={asked ? 'is-asked' : undefined}
-                  disabled={sending}
-                  onClick={() => chooseReply(text)}
+            <section className="reply-section" aria-label="Your reply">
+              {chapterComplete && !isFinalChapter && (
+                <div
+                  className={`chapter-complete-banner${nextChapterLocked || nextChapterSkipped ? ' is-blocked' : ''}`}
                 >
-                  <span className="reply-key">{index + 1}</span>
-                  <span className="reply-text">{text}</span>
-                  {/* Questions return once all new ones are used; asking again won't change favour */}
-                  {asked && <span className="reply-asked">✓ Asked</span>}
-                  <span className="reply-arrow" aria-hidden="true">↗</span>
+                  <p>
+                    <strong>Chapter {chapter.numeral} complete.</strong>{' '}
+                    {!nextChapter
+                      ? 'Your story with Augustus is complete.'
+                      : nextChapterSkipped
+                        ? `Augustus will not open his home to you, so Chapter ${nextChapter.numeral} is closed. Your story continues in Chapter ${continueChapter?.numeral}.`
+                        : nextChapterLocked
+                          ? `Chapter ${nextChapter.numeral} needs ${nextChapter.minFavour}% favour and you have ${favour}%. Win Augustus over, here or in an earlier chapter.`
+                          : `You stand as a ${currentRank.name}. Keep talking, or move on when ready.`}
+                  </p>
+                  {continueChapter && (
+                    <button
+                      type="button"
+                      className="chapter-continue"
+                      onClick={continueToNextChapter}
+                      disabled={Boolean(transition) || sending}
+                    >
+                      {chatStateFor(
+                        continueChapter.id,
+                        readStored(activeChatKey(continueChapter.id)) || DEFAULT_CHAT_ID,
+                      ).messages.some((message) => message.speaker === 'You')
+                        ? 'Return to'
+                        : 'Continue to'}{' '}
+                      Chapter {continueChapter.numeral} <span aria-hidden="true">↗</span>
+                    </button>
+                  )}
+                </div>
+              )}
+              <p className="eyebrow">WHAT WILL YOU SAY?</p>
+              <form className="custom-reply" onSubmit={sendCustomReply}>
+                <label className="visually-hidden" htmlFor="custom-reply-input">Ask Augustus anything</label>
+                <input
+                  id="custom-reply-input"
+                  type="text"
+                  placeholder="Ask Augustus anything…"
+                  value={reply}
+                  onChange={(event) => setReply(event.target.value)}
+                />
+                <button type="submit" disabled={!reply.trim() || sending}>
+                  Send <span aria-hidden="true">↗</span>
                 </button>
-              ))}
-            </div>
-          </section>
+              </form>
+              <div className="suggested-replies">
+                {shownReplies.map(({ text, asked }, index) => (
+                  <button
+                    key={text}
+                    type="button"
+                    className={asked ? 'is-asked' : undefined}
+                    disabled={sending}
+                    onClick={() => chooseReply(text)}
+                  >
+                    <span className="reply-key">{index + 1}</span>
+                    <span className="reply-text">{text}</span>
+                    {asked && <span className="reply-asked">✓ Asked</span>}
+                    <span className="reply-arrow" aria-hidden="true">↗</span>
+                  </button>
+                ))}
+              </div>
+            </section>
           )}
         </main>
 
@@ -946,16 +1067,90 @@ function App() {
           </div>
           {chatLogOpen && (
             <>
-              {/* Each question and its answer form one exchange; the newest exchange is at the top */}
-              <ol className="chat-history">
+              <div className="chat-sessions">
+                <div className="chat-sessions-header">
+                  <button
+                    type="button"
+                    className="panel-toggle"
+                    aria-expanded={chatsListOpen}
+                    onClick={() => setChatsListOpen((open) => !open)}
+                  >
+                    {chatsListOpen ? '▾ Saved chats' : '▸ Saved chats'}
+                  </button>
+                  <div className="chat-sessions-actions">
+                    {savedChats.length > 0 && (
+                      <button
+                        type="button"
+                        className="panel-toggle danger-toggle"
+                        onClick={deleteAllConversations}
+                        disabled={sending}
+                      >
+                        Delete all
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className="panel-toggle"
+                      onClick={startNewConversation}
+                      disabled={sending || Boolean(ending)}
+                    >
+                      + New chat
+                    </button>
+                  </div>
+                </div>
+
+                {chatsListOpen && savedChats.length > 0 && (
+                  <ul className="saved-chat-list" aria-label="Previous conversations">
+                    {savedChats.map((item) => {
+                      const isActive = item.chatId === chatId
+                      return (
+                        <li
+                          key={item.chatId}
+                          className={`saved-chat-row${isActive ? ' is-active' : ''}`}
+                        >
+                          <button
+                            type="button"
+                            className="saved-chat-item"
+                            aria-current={isActive ? 'true' : undefined}
+                            onClick={() => openConversation(item.chatId)}
+                          >
+                            <span className="saved-chat-title">{item.title}</span>
+                            <small className="saved-chat-meta">
+                              Favour {item.favour}% · {item.messageCount} msgs
+                            </small>
+                          </button>
+                          <button
+                            type="button"
+                            className="delete-chat-btn"
+                            aria-label={`Delete conversation: ${item.title}`}
+                            title="Delete conversation"
+                            disabled={sending}
+                            onClick={(event) => deleteConversation(item.chatId, event)}
+                          >
+                            ×
+                          </button>
+                        </li>
+                      )
+                    })}
+                  </ul>
+                )}
+              </div>
+
+              <ol className="chat-history" ref={chatHistoryRef}>
                 {chatExchanges.map((exchange, index) => (
                   <li
                     key={exchange.key}
                     className={`chat-exchange${index === 0 ? ' is-latest' : ''}`}
                   >
                     <p className="chat-exchange-label">
-                      {exchange.answer?.ending ? 'The end' : exchange.number ? `Question ${exchange.number}` : 'Opening'}
-                      {index === 0 && exchange.number > 0 && <span className="chat-latest-tag">Latest</span>}
+                      {exchange.answer?.ending
+                        ? 'The end'
+                        : exchange.number
+                          ? `Question ${exchange.number}`
+                          : 'Opening'}
+                      {index === 0 && exchange.number > 0 && (
+                        <span className="chat-latest-tag">Latest</span>
+                      )}
                     </p>
                     {exchange.question && (
                       <p className="chat-bubble from-player">
@@ -969,14 +1164,17 @@ function App() {
                         <p className="chat-bubble from-augustus">
                           <span className="sr-only">Augustus: </span>
                           {exchange.answer.text}
-                          {typeof exchange.answer.favourChange === 'number' && exchange.answer.favourChange !== 0 && (
-                            <span
-                              className={`chat-favour ${exchange.answer.favourChange > 0 ? 'is-positive' : 'is-negative'}`}
-                            >
-                              {exchange.answer.favourChange > 0 ? '+' : ''}
-                              {exchange.answer.favourChange} favour
-                            </span>
-                          )}
+                          {typeof exchange.answer.favourChange === 'number' &&
+                            exchange.answer.favourChange !== 0 && (
+                              <span
+                                className={`chat-favour ${
+                                  exchange.answer.favourChange > 0 ? 'is-positive' : 'is-negative'
+                                }`}
+                              >
+                                {exchange.answer.favourChange > 0 ? '+' : ''}
+                                {exchange.answer.favourChange} favour
+                              </span>
+                            )}
                         </p>
                       </div>
                     )}
@@ -989,13 +1187,16 @@ function App() {
         </aside>
       </div>
 
-      {/* The ending: Augustus' scene enlarged in front of the page, which stays visible but dimmed */}
       {ending && endingScreenOpen && (
-        <div className={`ending-screen is-${ending.id}`} role="dialog" aria-modal="true" aria-labelledby="ending-title">
+        <div
+          className={`ending-screen is-${ending.id}`}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="ending-title"
+        >
           <div className="ending-stage">
             <div className="ending-scene">
               <img className="ending-background" src={chapter.background} alt="" />
-              {/* In exile, two guards stand ready to take the player to the harbour */}
               {ending.id === 'exile' && (
                 <>
                   <img className="ending-guard is-left" src={guardSpear} alt="A Roman guard holding a spear" />
@@ -1021,7 +1222,11 @@ function App() {
                 You leave Augustus with {favour}% favour, as a {currentRank.name}.
               </p>
               <div className="ending-actions">
-                <button type="button" className="ending-button" onClick={() => setEndingScreenOpen(false)}>
+                <button
+                  type="button"
+                  className="ending-button"
+                  onClick={() => setEndingScreenOpen(false)}
+                >
                   Look back on the day
                 </button>
                 <button type="button" className="ending-button is-primary" onClick={restartChat}>

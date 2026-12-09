@@ -1007,8 +1007,112 @@ input:focus-visible {
   color: #8a8172;
 }
 
-/* ---------- Chat log ---------- */
+/* ---------- Saved conversations & chat log ---------- */
+.chat-sessions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-bottom: 10px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid rgba(184, 134, 11, 0.35);
+  flex-shrink: 0;
+}
+
+.chat-sessions-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.chat-sessions-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.danger-toggle {
+  border-color: rgba(185, 28, 28, 0.55);
+  color: #b91c1c;
+}
+
+.saved-chat-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 130px;
+  overflow-y: auto;
+}
+
+.saved-chat-row {
+  display: flex;
+  align-items: stretch;
+  gap: 4px;
+  border-radius: 8px;
+  border: 1px solid #e5ded0;
+  background: #ffffff;
+}
+
+.saved-chat-row.is-active {
+  border-color: #b8860b;
+  background: #fffdf5;
+}
+
+.saved-chat-item {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: none;
+  background: transparent;
+  color: var(--primary-text-color);
+  font-family: Georgia, serif;
+  text-align: left;
+  cursor: pointer;
+}
+
+.saved-chat-title {
+  font-size: 0.85rem;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.saved-chat-meta {
+  font-size: 0.75rem;
+  color: var(--secondary-text-color);
+}
+
+.delete-chat-btn {
+  padding: 0 9px;
+  border: none;
+  border-left: 1px solid #e5ded0;
+  background: transparent;
+  color: var(--secondary-text-color);
+  font-size: 1rem;
+  cursor: pointer;
+  border-radius: 0 8px 8px 0;
+}
+
+.delete-chat-btn:hover:not(:disabled) {
+  background: #fef2f2;
+  color: #b91c1c;
+}
+
 .chat-history {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
   list-style: none;
   margin: 0;
   padding: 0;
@@ -1436,7 +1540,6 @@ button.chapter-link:disabled {
   display: flex;
   gap: 10px;
 }
-
 
 /* A chapter closed for good because its favour requirement can no longer be met */
 .chapter-link.is-skipped strong {
