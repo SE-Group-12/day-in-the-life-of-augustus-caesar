@@ -26,6 +26,7 @@ const DEFAULT_CHAT_ID = 'chat_1'
 // The whole story takes place over a single day, late in Augustus' life
 const STORY_YEAR = 'AD 12'
 const PROGRESS_KEY = 'augustus_progress'
+const REQUEST_TIMEOUT_MS = 4500
 
 // The story's chapters, in order. Each one's dialogue lives in server/data/dialogue/<id>.json.
 const chapters = [
@@ -457,14 +458,18 @@ function App() {
     }
   }, [chapter.id, chatId])
 
-  async function submitMessage(text) {
+    async function submitMessage(text) {
     if (!text || sending || ending) return
     setSending(true)
+
+    const controller = new AbortController()
+    const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS)
 
     try {
       const res = await fetch(`${API_BASE}/api/chat`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        signal: controller.signal,
         body: JSON.stringify({
           chapterId: chapter.id,
           chatId,
@@ -524,15 +529,20 @@ function App() {
       saveProgress({ favour: nextFavour, unlockedChapters: unlocked, skippedChapters: skipped })
 
       if (data.ending) setEnding(data.ending)
-    } catch {
-      const fallbackText = 'The courier from the Forum could not be reached. Check that the server is running.'
+    } catch (err) {
+      const fallbackText =
+        err?.name === 'AbortError'
+          ? 'The courier took too long to return from the Forum. Please try again.'
+          : 'The courier from the Forum could not be reached. Check that the server is running.'
       setSpeech(fallbackText)
       setFavourChange(null)
       setPortrait(neutralPortrait)
     } finally {
+      clearTimeout(timeoutId)
       setSending(false)
     }
   }
+
 
   function revealEnding(endingToShow = ending) {
     if (!endingToShow) return
