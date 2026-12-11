@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 // after punctuation so sentences read naturally. Clicking skips to the full line.
 // Give it key={text} where it's used, so a new line restarts the typing from the beginning.
 // onDone (optional) is called once the whole line is showing, whether typed out or skipped.
+// onLetter (optional) is called each time a letter (not a space) is typed, e.g. for a voice sound.
 
 const LETTER_DELAY = 28 // ms per letter, roughly 35 letters a second
 const PAUSES = {
@@ -20,14 +21,16 @@ const PAUSES = {
 const prefersReducedMotion = () =>
   typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
-function TypewriterText({ text, className, onDone }) {
+function TypewriterText({ text, className, onDone, onLetter }) {
   const [shown, setShown] = useState(() => (prefersReducedMotion() ? text.length : 0))
   const done = shown >= text.length
 
   // Keep the latest callback without restarting anything when the parent re-renders
   const onDoneRef = useRef(onDone)
+  const onLetterRef = useRef(onLetter)
   useEffect(() => {
     onDoneRef.current = onDone
+    onLetterRef.current = onLetter
   })
   useEffect(() => {
     if (done) onDoneRef.current?.()
@@ -38,7 +41,10 @@ function TypewriterText({ text, className, onDone }) {
     const previous = text[shown - 1]
     // Only pause after punctuation that ends a word, not inside things like "3.5"
     const pause = PAUSES[previous] && text[shown] === ' ' ? PAUSES[previous] : 0
-    const timer = setTimeout(() => setShown((count) => count + 1), LETTER_DELAY + pause)
+    const timer = setTimeout(() => {
+      if (text[shown] && text[shown].trim()) onLetterRef.current?.(text[shown])
+      setShown((count) => count + 1)
+    }, LETTER_DELAY + pause)
     return () => clearTimeout(timer)
   }, [shown, done, text])
 
