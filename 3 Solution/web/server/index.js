@@ -1,3 +1,4 @@
+import 'dotenv/config';
 import express from 'express';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -14,8 +15,8 @@ import { validateChatMessage } from './middleware/validateRequest.js';
 import { errorHandler } from './middleware/errorHandler.js';
 
 
-const app = express()
-const PORT = 3001
+const app = express();
+const PORT = Number(process.env.PORT) || 3001;
 
 const DATA_DIR = path.resolve('data')
 const DIALOGUE_DIR = path.join(DATA_DIR, 'dialogue')
@@ -166,7 +167,7 @@ async function writeJSONFileSecure(filePath, data) {
 }
 
 
-function redact PersonalInformation(message) {
+function redactPersonalInformation(message) {
     return message
     
         // Redact email addresses.

@@ -10,10 +10,13 @@ import cors from 'cors';
  *
  * @type {string[]}
  */
-const allowedOrigins = [
-    'http://localhost:5173',
-    'http://127.0.0.1:5173',
-];
+const allowedOrigins = (
+    process.env.FRONTEND_ORIGINS ||
+    'http://localhost:5173,http://127.0.0.1:5173'
+)
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean);
 
 
 /**
