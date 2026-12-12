@@ -1,10 +1,22 @@
-import express from 'express'
-import cors from 'cors'
-import fs from 'node:fs/promises'
-import path from 'node:path'
+import 'dotenv/config';
+import express from 'express';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { randomUUID } from 'node:crypto';
 
-const app = express()
-const PORT = 3001
+import {
+    securityHeaders,
+    corsMiddleware,
+    requestSizeLimit,
+} from './middleware/security.js';
+
+import { apiLimiter } from './middleware/rateLimiter.js';
+import { validateChatMessage } from './middleware/validateRequest.js';
+import { errorHandler } from './middleware/errorHandler.js';
+
+
+const app = express();
+const PORT = Number(process.env.PORT) || 3001;
 
 const DATA_DIR = path.resolve('data')
 const DIALOGUE_DIR = path.join(DATA_DIR, 'dialogue')
@@ -81,8 +93,23 @@ async function describeEnding(endingId) {
   return { id: endingId, ...endings[endingId] }
 }
 
-app.use(cors())
-app.use(express.json())
+// Hide the Express version from HTTP responses.
+app.disable('x-powered-by');
+
+// Apply security-related HTTP headers.
+app.use(securityHeaders);
+
+// Restrict browser-based cross-origin requests.
+app.use(corsMiddleware);
+
+// Reject excessively large JSON request bodies.
+app.use(express.json({
+    limit: requestSizeLimit,
+    strict: true,
+}));
+
+// Limit repeated API requests.
+app.use('/api', apiLimiter);
 
 // Only allow simple ids like "chapter-1" or "chat_1", so a request can't reach files outside data/
 // with something like "../"
@@ -103,6 +130,62 @@ async function readJsonFile(filePath) {
   const raw = await fs.readFile(filePath, 'utf8')
   return JSON.parse(raw)
 }
+
+
+async function writeJSONFileSecure(filePath, data) {
+    const directory = path.dirname(filePath);
+    
+    // Create the data directory with restricted permissions.
+    await fs.mkdir(directory, {
+        recursive: true,
+        mode: 0o700,
+    });
+
+    // Restrict access to the data directory where supported.
+    await fs.chmod(directory, 0o700).catch(() => {});
+
+    const temporaryPath = `${filePath}.${randomUUID()}.tmp`;
+
+    try {
+        // Write to a temporary file first to reduce the risk of
+        // leaving a partially written JSON file.
+        await fs.writeFile(
+            temporaryPath,
+            JSON.stringify(data, null, 2),
+            {
+                encoding: 'utf8',
+                mode: 0o600,
+                flag: 'wx',
+            },
+        );
+
+        await fs.rename(temporaryPath, filePath);
+
+        // Apply restricted permissions to the completed file.
+        await fs.chmod(filePath, 0o600).catch(() => {});
+    } catch (error) {
+        await fs.rm(temporaryPath, { force: true }).catch(() => {});
+        throw error;
+    }
+}
+
+
+function redactPersonalInformation(message) {
+    return message
+    
+        // Redact email addresses.
+        .replace(
+            /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi,
+            '[email address removed]',
+        )
+        
+        // Redact UK mobile and landline-style telephone numbers.
+        .replace(
+            /(?<!\w)(?:\+44\s?|0)(?:\d[\s().-]?){9,10}(?!\w)/g,
+            '[telephone number removed]',
+        );
+}
+
 
 const countQuestions = (chat) => (chat?.messages || []).filter((message) => message.speaker === 'You').length
 
@@ -198,8 +281,7 @@ async function loadPlayer() {
 }
 
 async function savePlayer(player) {
-  await fs.mkdir(PLAYER_DIR, { recursive: true })
-  await fs.writeFile(PLAYER_PATH, JSON.stringify(player, null, 2), 'utf8')
+  await writeJSONFileSecure(PLAYER_PATH, player);
 }
 
 // The most favour the player could still reach: their favour now, plus the best favour gain from
@@ -655,16 +737,12 @@ app.delete(['/api/progress', '/api/progress/:chatId'], async (req, res) => {
 })
 
 // Update the current chat with a new message
-app.post('/api/chat', async (req, res) => {
+app.post('/api/chat', validateChatMessage, async (req, res) => {
   // Favour and chapter unlocks are worked out here, never taken from the request
   const { chapterId = 'chapter-1', chatId = 'chat_1', message } = req.body
 
   if (!isSafeId(chapterId) || !isSafeId(chatId)) {
     return res.status(400).json({ error: 'Invalid chapterId or chatId' })
-  }
-
-  if (typeof message !== 'string' || !message.trim()) {
-    return res.status(400).json({ error: 'Message is required' })
   }
 
   const chapterIndex = CHAPTER_IDS.indexOf(chapterId)
@@ -696,7 +774,7 @@ app.post('/api/chat', async (req, res) => {
       }
     }
 
-    const cleanMessage = message.trim()
+    const cleanMessage = redactPersonalInformation(message);
     const currentFavour = Number(player.favour) || 0
     // Questions already asked in this chapter, in this chat or any other
     const chapterRecord = getChapterRecord(player, chapterId)
@@ -742,9 +820,8 @@ app.post('/api/chat', async (req, res) => {
     }
 
     // Auto-create data/chat-history/ folders if missing
-    await fs.mkdir(path.dirname(chatFilePath), { recursive: true })
-    await fs.writeFile(chatFilePath, JSON.stringify(updatedChat, null, 2), 'utf8')
-    await pruneOldChats(chapterId, chatId)
+    await writeJSONFileSecure(chatFilePath, updatedChat);
+    await pruneOldChats(chapterId, chatId);
 
     // Work out unlocks with the new favour, and save them so they're never lost
     const updatedPlayer = {
@@ -782,6 +859,11 @@ app.post('/api/chat', async (req, res) => {
   }
 })
 
+
+// Handle errors from routes and middleware consistently.
+app.use(errorHandler);
+
+
 app.listen(PORT, () => {
   console.log(`Server is running on http://localhost:${PORT}`)
-})
+});
