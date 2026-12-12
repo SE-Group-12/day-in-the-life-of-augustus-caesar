@@ -898,6 +898,25 @@ function App() {
     }
   }
 
+  function clearLocalBrowserData() {
+    const confirmed = window.confirm(
+      'Clear saved application data from this browser? This will not delete the conversations stored on the server.',
+    );
+
+    if (!confirmed) return;
+
+    try {
+      Object.keys(localStorage)
+        .filter((key) => key.startsWith('augustus_'))
+        .forEach((key) => localStorage.removeItem(key));
+    } catch {
+      setSpeech('The browser could not clear its stored application data.');
+      return;
+    }
+    
+    window.location.reload();
+  }
+
   /**
    * Reset the active chapter view to a fresh introductory conversation.
    *
@@ -1700,11 +1719,19 @@ function App() {
                   </li>
                 ))}
               </ol>
-              <p className="panel-footnote">
-                Every word is remembered.
-                {' '}
+              <div className="panel-footnote">
+                <p>Every word is remembered.</p>
+
                 <a href="/privacy.html">Privacy notice</a>
-              </p>
+                
+                <button
+                  type="button",
+                  className="panel-toggle"
+                  onClick={clearLocalBrowserData}
+                >
+                  Clear this device's saved data
+                </button>
+              </div>
             </>
           )}
         </aside>
