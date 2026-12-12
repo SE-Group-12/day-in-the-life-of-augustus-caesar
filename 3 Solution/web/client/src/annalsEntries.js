@@ -8,6 +8,22 @@
 // - points (optional): bullet points under the paragraphs
 // Keep them short and factual. Real quotations must say who recorded them.
 
+/**
+ * @typedef {object} AnnalsEntry
+ * @property {string} id Stable identifier used to unlock and track the entry.
+ * @property {string} title Display title for the historical entry.
+ * @property {string} date Historical date or date range shown alongside the title.
+ * @property {string} hint Topic hint shown before the entry is unlocked.
+ * @property {string[]} unlockedBy Dialogue topic identifiers that reveal the entry.
+ * @property {string[]} paragraphs Factual historical paragraphs displayed in the entry.
+ * @property {string[]} [points] Optional bullet points displayed below the paragraphs.
+ */
+
+/**
+ * Historical Annals entries, grouped by the dialogue topics that unlock them.
+ *
+ * @type {AnnalsEntry[]}
+ */
 const annalsEntries = [
   {
     id: 'name',

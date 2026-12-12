@@ -45,6 +45,12 @@ const EDGE = 12 // closest the card may come to the edge of the window (px)
 const PADDING = 6 // extra space around the highlighted area (px)
 
 // The highlighted element's box, or null if it isn't on screen
+/**
+ * Locate a tutorial target in the document and confirm that it is visible.
+ *
+ * @param {string|null} name Data-tour target name.
+ * @returns {{element: Element, rect: DOMRect}|null} The visible target and its bounding rectangle.
+ */
 function findTarget(name) {
   if (!name) return null
   const element = document.querySelector(`[data-tour="${name}"]`)
@@ -55,6 +61,13 @@ function findTarget(name) {
 }
 
 // Puts the card next to the highlighted area, on whichever side has room
+/**
+ * Position a tutorial card beside a target while keeping it within the viewport.
+ *
+ * @param {DOMRect} rect Target bounding rectangle.
+ * @param {{width: number, height: number}} card Tutorial card dimensions.
+ * @returns {{top: number, left: number}} Card position in viewport coordinates.
+ */
 function placeCard(rect, card) {
   const width = window.innerWidth
   const height = window.innerHeight
@@ -74,6 +87,13 @@ function placeCard(rect, card) {
   return choice ? { top: choice.top, left: choice.left } : { top: height - card.height - EDGE, left: clampX(centreX) }
 }
 
+/**
+ * Render the guided how-to-play tutorial and trap keyboard focus within it.
+ *
+ * @param {object} props Component properties.
+ * @param {() => void} props.onClose Callback invoked to finish or skip the tutorial.
+ * @returns {import('react').JSX.Element} The tutorial overlay.
+ */
 function Tutorial({ onClose }) {
   const [index, setIndex] = useState(0)
   // step: which step this layout was worked out for (the card stays hidden until it's placed)
@@ -131,9 +151,26 @@ function Tutorial({ onClose }) {
     if (ready) cardRef.current?.focus()
   }, [ready, index])
 
+  /**
+   * Advance or finish the tutorial.
+   *
+   * @returns {void}
+   */
   const next = () => (isLast ? onClose() : setIndex((current) => current + 1))
+
+  /**
+   * Return to the previous tutorial step.
+   *
+   * @returns {void}
+   */
   const back = () => setIndex((current) => Math.max(0, current - 1))
 
+  /**
+   * Support Escape and a keyboard-focus trap while the tutorial is open.
+   *
+   * @param {KeyboardEvent} event Keyboard event.
+   * @returns {void}
+   */
   function handleKeyDown(event) {
     if (event.key === 'Escape') {
       event.preventDefault()

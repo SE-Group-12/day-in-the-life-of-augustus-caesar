@@ -47,7 +47,12 @@ const ANNALS_SEEN_KEY = 'augustus_annals_seen'
 // How long the "new entry" notification stays on screen (ms)
 const ANNALS_TOAST_LENGTH = 6000
 
-// The Annals entries revealed by a set of asked topics
+/**
+ * Return Annals entry identifiers revealed by the supplied dialogue topics.
+ *
+ * @param {Set<string>} askedTopics Dialogue topic identifiers asked during the game.
+ * @returns {string[]} Identifiers of newly or previously revealed Annals entries.
+ */
 const unlockedEntryIds = (askedTopics) =>
   annalsEntries
     .filter((entry) => entry.unlockedBy.some((topicId) => askedTopics.has(topicId)))
@@ -149,25 +154,56 @@ const endingPortraits = {
 // read it before the ending screen opens (ms). They can also press Continue to open it sooner.
 const ENDING_SCREEN_DELAY = 2500
 
+/**
+ * Create a unique identifier for a newly started conversation.
+ *
+ * @returns {string} The generated chat identifier.
+ */
 function createNewChatId() {
   return `chat_${Date.now()}`
 }
 
+/**
+ * Generate the browser-storage key for a chapter's active chat.
+ *
+ * @param {string} chapterId Chapter identifier.
+ * @returns {string} The active-chat storage key.
+ */
 function activeChatKey(chapterId) {
   return `augustus_active_chat_${chapterId}`
 }
 
+/**
+ * Generate the browser-storage key for a chapter conversation cache.
+ *
+ * @param {string} chapterId Chapter identifier.
+ * @param {string} chatId Conversation identifier.
+ * @returns {string} The conversation cache key.
+ */
 function cacheKey(chapterId, chatId) {
   return `augustus_chat_${chapterId}_${chatId}`
 }
 
 // Picks an expression from the list, never the same one twice in a row.
+/**
+ * Select a portrait without immediately repeating the current portrait.
+ *
+ * @param {{src: string, alt: string}[]} portraits Available portrait options.
+ * @param {{src: string, alt: string}} current Currently displayed portrait.
+ * @returns {{src: string, alt: string}|undefined} The selected portrait.
+ */
 function pickPortrait(portraits, current) {
   const options = portraits.filter((portrait) => portrait !== current)
   return options[Math.floor(Math.random() * options.length)]
 }
 
 // A small, stable hash so the suggested questions look shuffled but don't change between re-renders.
+/**
+ * Produce a stable numeric hash for deterministic question ordering.
+ *
+ * @param {string} text Text to hash.
+ * @returns {number} Unsigned stable hash value.
+ */
 function hashString(text) {
   let hash = 0
   for (const char of text) hash = (hash * 31 + char.charCodeAt(0)) | 0
@@ -178,6 +214,12 @@ const initialMessages = [
   { speaker: 'Augustus', text: 'Salve, stranger. I am Augustus, Princeps of Rome. What would you know of my city?' },
 ]
 
+/**
+ * Safely read and parse a JSON value from browser local storage.
+ *
+ * @param {string} key Local-storage key.
+ * @returns {*} Parsed value, or null when unavailable or invalid.
+ */
 function readStored(key) {
   try {
     const raw = localStorage.getItem(key)
@@ -187,6 +229,13 @@ function readStored(key) {
   }
 }
 
+/**
+ * Safely serialize and write a value to browser local storage.
+ *
+ * @param {string} key Local-storage key.
+ * @param {*} data Value to store.
+ * @returns {void}
+ */
 function writeStored(key, data) {
   try {
     localStorage.setItem(key, JSON.stringify(data))
@@ -195,11 +244,38 @@ function writeStored(key, data) {
   }
 }
 
+/**
+ * Read one cached chapter conversation.
+ *
+ * @param {string} chapterId Chapter identifier.
+ * @param {string} chatId Conversation identifier.
+ * @returns {*} Cached conversation, or null when unavailable.
+ */
 const readCachedChat = (chapterId, chatId) => readStored(cacheKey(chapterId, chatId))
+
+/**
+ * Write one chapter conversation into the browser cache.
+ *
+ * @param {string} chapterId Chapter identifier.
+ * @param {string} chatId Conversation identifier.
+ * @param {*} data Conversation cache value.
+ * @returns {void}
+ */
 const writeCachedChat = (chapterId, chatId, data) => writeStored(cacheKey(chapterId, chatId), data)
 
+/**
+ * Read and normalize saved player progress.
+ *
+ * @returns {{chapterIndex: number, unlockedChapters: number[], skippedChapters: number[], chapterProgress: object, favour: number|null}} Saved and defaulted progress.
+ */
 function readProgress() {
   const progress = readStored(PROGRESS_KEY)
+  /**
+   * Clamp a saved chapter index to the available chapter range.
+   *
+   * @param {*} value Candidate chapter index.
+   * @returns {number} Clamped chapter index.
+   */
   const clampIndex = (value) => Math.min(Math.max(value, 0), chapters.length - 1)
   const chapterIndex = clampIndex(Number.isInteger(progress?.chapterIndex) ? progress.chapterIndex : 0)
   const savedMax = Number.isInteger(progress?.maxChapterIndex) ? progress.maxChapterIndex : 0
@@ -215,13 +291,32 @@ function readProgress() {
   }
 }
 
+/**
+ * Validate and normalize a server-provided list of chapter indexes.
+ *
+ * @param {*} list Candidate chapter index list.
+ * @returns {number[]|null} Valid chapter indexes, or null for invalid input.
+ */
 const cleanChapterList = (list) =>
   Array.isArray(list) ? list.filter((i) => Number.isInteger(i) && chapters[i]) : null
 
+/**
+ * Merge partial progress changes into browser storage.
+ *
+ * @param {object} changes Progress fields to update.
+ * @returns {void}
+ */
 function saveProgress(changes) {
   writeStored(PROGRESS_KEY, { ...readProgress(), ...changes })
 }
 
+/**
+ * Resolve the messages and speech state for a cached chat.
+ *
+ * @param {string} chapterId Chapter identifier.
+ * @param {string} chatId Conversation identifier.
+ * @returns {{messages: object[], speech: string, favour: number|undefined}} Cached chat state.
+ */
 function chatStateFor(chapterId, chatId) {
   const cachedChat = readCachedChat(chapterId, chatId)
   const messages =
@@ -230,6 +325,11 @@ function chatStateFor(chapterId, chatId) {
   return { messages, speech: lastAugustus?.text || initialMessages[0].text, favour: cachedChat?.favour }
 }
 
+/**
+ * Render the complete Day in the Life of Augustus Caesar experience.
+ *
+ * @returns {import('react').JSX.Element} The application screen.
+ */
 function App() {
   const [chapterIndex, setChapterIndex] = useState(() => readProgress().chapterIndex)
   const [unlockedChapters, setUnlockedChapters] = useState(() => readProgress().unlockedChapters)
@@ -326,6 +426,12 @@ function App() {
   const unlockedAnnalsIds = unlockedEntryIds(allAskedTopics)
   const newAnnalsIds = unlockedAnnalsIds.filter((id) => !annalsSeen.includes(id))
   const askedTexts = new Set(playerMessages.map((message) => message.text.trim().toLowerCase()))
+  /**
+   * Determine whether a suggested question has already been asked.
+   *
+   * @param {{topicId?: string, text: string}} item Suggested question.
+   * @returns {boolean} True when the question or topic was already asked.
+   */
   const isAsked = (item) =>
     askedTopicIds.has(item.topicId) || askedTexts.has(item.text.trim().toLowerCase())
 
@@ -364,6 +470,12 @@ function App() {
   chatExchanges.reverse()
 
   const turnSeed = `${chapter.id}:${chatId}:${chapterQuestions}`
+  /**
+   * Select a suggested question for the requested favour tone.
+   *
+   * @param {'raise'|'lower'} tone Desired favour impact.
+   * @returns {{text: string, topicId: string, tone: string, asked: boolean}|undefined} Selected suggestion.
+   */
   const nextQuestion = (tone) => {
     const pool = suggestions.filter((item) => item.tone === tone)
     const unasked = pool.filter((item) => !isAsked(item))
@@ -378,6 +490,12 @@ function App() {
 
   useEffect(() => {
     const mobileBreakpoint = window.matchMedia('(max-width: 700px)')
+    /**
+     * Synchronize side-panel visibility with the mobile breakpoint.
+     *
+     * @param {MediaQueryListEvent} event MatchMedia change event.
+     * @returns {void}
+     */
     const updatePanels = (event) => {
       setChaptersOpen(!event.matches)
       setChatLogOpen(!event.matches)
@@ -392,6 +510,11 @@ function App() {
       const controller = new AbortController()
       const timeoutId = setTimeout(() => controller.abort(), INITIAL_LOAD_TIMEOUT_MS)
 
+      /**
+       * Load shared favour and chapter progress from the backend.
+       *
+       * @returns {Promise<void>}
+       */
       async function loadProgressFromServer() {
         try {
           const res = await fetch(`${API_BASE}/api/progress`, {
@@ -458,6 +581,11 @@ function App() {
       const controller = new AbortController()
       const timeoutId = setTimeout(() => controller.abort(), INITIAL_LOAD_TIMEOUT_MS)
 
+      /**
+       * Load the current chapter's opening line and suggested replies.
+       *
+       * @returns {Promise<void>}
+       */
       async function loadSuggestions() {
         try {
           const res = await fetch(`${API_BASE}/api/dialogue/${chapter.id}/suggestions`, {
@@ -493,6 +621,13 @@ function App() {
     }, [chapter.id])
 
 
+    /**
+     * Refresh the saved-conversation list for a chapter.
+     *
+     * @param {string} [targetChapterId=chapter.id] Chapter identifier.
+     * @param {AbortSignal} [signal] Optional fetch cancellation signal.
+     * @returns {Promise<object[]>} Saved chat metadata.
+     */
     async function refreshSavedChats(targetChapterId = chapter.id, signal) {
       try {
         const res = await fetch(`${API_BASE}/api/chats/${targetChapterId}`, signal ? { signal } : undefined)
@@ -511,6 +646,11 @@ function App() {
       const controller = new AbortController()
       const timeoutId = setTimeout(() => controller.abort(), INITIAL_LOAD_TIMEOUT_MS)
 
+      /**
+       * Load the active chapter chat and update browser cache.
+       *
+       * @returns {Promise<void>}
+       */
       async function loadChapterState() {
         writeStored(activeChatKey(chapter.id), chatId)
 
@@ -556,11 +696,22 @@ function App() {
     }, [chapter.id, chatId])
 
 
+    /**
+     * Submit a user message to the backend and apply the returned conversation state.
+     *
+     * @param {string} text Message text to send.
+     * @returns {Promise<void>}
+     */
     async function submitMessage(text) {
     if (!text || sending || ending) return
     // Where this question was asked, in case the player moves to another chat before the answer
     const sentChapterId = chapter.id
     const sentChatId = chatId
+    /**
+     * Check whether the request still belongs to the currently displayed chat.
+     *
+     * @returns {boolean} True when the active chat matches the request.
+     */
     const isStillOpen = () =>
       activeChatRef.current.chapterId === sentChapterId && activeChatRef.current.chatId === sentChatId
     setSending(true)
@@ -695,6 +846,12 @@ function App() {
     }
   }
 
+  /**
+   * Reveal the ending screen and apply its portrait and speech.
+   *
+   * @param {object|null} [endingToShow=ending] Ending data to display.
+   * @returns {void}
+   */
   function revealEnding(endingToShow = ending) {
     if (!endingToShow) return
     clearTimeout(endingTimer.current)
@@ -706,15 +863,33 @@ function App() {
     setPortrait(endingPortraits[endingToShow.id] || neutralPortrait)
   }
 
+  /**
+   * Schedule automatic ending-screen reveal after Augustus finishes speaking.
+   *
+   * @returns {void}
+   */
   function handleSpeechTyped() {
     if (!endingPending || endingTimer.current) return
     endingTimer.current = setTimeout(() => revealEnding(), ENDING_SCREEN_DELAY)
   }
 
+  /**
+   * Submit a selected suggested reply.
+   *
+   * @param {string} text Suggested reply text.
+   * @returns {void}
+   */
   function chooseReply(text) {
     submitMessage(text)
   }
 
+  /**
+   * Remove a cached conversation from browser local storage.
+   *
+   * @param {string} targetChapterId Chapter identifier.
+   * @param {string} targetChatId Conversation identifier.
+   * @returns {void}
+   */
   function removeCachedChat(targetChapterId, targetChatId) {
     try {
       localStorage.removeItem(cacheKey(targetChapterId, targetChatId))
@@ -723,6 +898,11 @@ function App() {
     }
   }
 
+  /**
+   * Reset the active chapter view to a fresh introductory conversation.
+   *
+   * @returns {void}
+   */
   function resetActiveViewToIntro() {
     const freshChatId = createNewChatId()
     const freshMessages = [{ speaker: 'Augustus', text: introText }]
@@ -736,6 +916,13 @@ function App() {
     setReply('')
   }
 
+  /**
+   * Confirm and delete one saved conversation.
+   *
+   * @param {string} targetChatId Conversation identifier.
+   * @param {Event} [event] Optional triggering event.
+   * @returns {Promise<void>}
+   */
   async function deleteConversation(targetChatId, event) {
     if (event) event.stopPropagation()
     if (sending || !targetChatId) return
@@ -768,6 +955,11 @@ function App() {
     }
   }
 
+  /**
+   * Confirm and delete every saved conversation in the current chapter.
+   *
+   * @returns {Promise<void>}
+   */
   async function deleteAllConversations() {
     if (sending || savedChats.length === 0) return
     const confirmed = window.confirm(
@@ -796,6 +988,11 @@ function App() {
     resetActiveViewToIntro()
   }
 
+  /**
+   * Start a fresh chat while retaining chapter and player progress.
+   *
+   * @returns {void}
+   */
   function startNewConversation() {
     if (ending) return
     const nextChatId = createNewChatId()
@@ -811,6 +1008,12 @@ function App() {
     setReply('')
   }
 
+  /**
+   * Open a selected saved conversation.
+   *
+   * @param {string} targetChatId Conversation identifier.
+   * @returns {Promise<void>}
+   */
   async function openConversation(targetChatId) {
     if (targetChatId === chatId) return
     setChatId(targetChatId)
@@ -827,6 +1030,12 @@ function App() {
     }
   }
 
+    /**
+     * Animate and switch to an unlocked chapter.
+     *
+     * @param {number} index Chapter array index.
+     * @returns {void}
+     */
     function goToChapter(index) {
       if (transition || index === chapterIndex) return
       if (!unlockedChapters.includes(index)) return
@@ -855,11 +1064,21 @@ function App() {
     }
 
 
+  /**
+   * Navigate to the chapter selected by the continue control.
+   *
+   * @returns {void}
+   */
   function continueToNextChapter() {
     if (!continueChapter) return
     goToChapter(continueIndex)
   }
 
+  /**
+   * Confirm and reset all chats, favour, progress, and viewed Annals state.
+   *
+   * @returns {Promise<void>}
+   */
   async function restartChat() {
     if (sending) return
     if (!window.confirm('Restart the story? Your chats, favour and chapter progress will be reset.')) return
@@ -907,6 +1126,12 @@ function App() {
     setReply('')
   }
 
+  /**
+   * Submit text entered in the custom reply form.
+   *
+   * @param {SubmitEvent} event Form submission event.
+   * @returns {void}
+   */
   function sendCustomReply(event) {
     event.preventDefault()
     const text = reply.trim()
@@ -914,6 +1139,11 @@ function App() {
     submitMessage(text)
   }
 
+  /**
+   * Open Annals state and mark currently unlocked entries as seen.
+   *
+   * @returns {void}
+   */
   function openAnnals() {
     clearTimeout(annalsToastTimer.current)
     setAnnalsToast(null)
@@ -922,11 +1152,21 @@ function App() {
     writeStored(ANNALS_SEEN_KEY, unlockedAnnalsIds)
   }
 
+  /**
+   * Persist tutorial completion and hide the tutorial.
+   *
+   * @returns {void}
+   */
   function closeTutorial() {
     writeStored(TUTORIAL_KEY, true)
     setTutorialOpen(false)
   }
 
+  /**
+   * Retry the most recent message that failed to send.
+   *
+   * @returns {void}
+   */
   function retryLastMessage() {
     if (!failedMessage || sending) return
     submitMessage(failedMessage)

@@ -12,6 +12,11 @@ let context = null
 let master = null
 let muted = readMuted()
 
+/**
+ * Read the player's saved sound preference from browser storage.
+ *
+ * @returns {boolean} True when sound effects are muted.
+ */
 function readMuted() {
   try {
     return localStorage.getItem(MUTED_KEY) === 'true'
@@ -20,10 +25,21 @@ function readMuted() {
   }
 }
 
+/**
+ * Determine whether browser sound effects are currently muted.
+ *
+ * @returns {boolean} True when sound effects are disabled.
+ */
 export function isMuted() {
   return muted
 }
 
+/**
+ * Update the in-memory muted state and persist it in browser storage.
+ *
+ * @param {boolean} value Whether sound effects should be muted.
+ * @returns {void}
+ */
 export function setMuted(value) {
   muted = value
   try {
@@ -34,6 +50,11 @@ export function setMuted(value) {
 }
 
 // The audio engine, created on first use. Returns null if sound can't play yet.
+/**
+ * Create or resume the browser audio context on demand.
+ *
+ * @returns {AudioContext|null} The running audio context, or null when playback is unavailable.
+ */
 function audio() {
   if (muted || typeof window === 'undefined') return null
   const AudioContext = window.AudioContext || window.webkitAudioContext
@@ -50,6 +71,11 @@ function audio() {
 
 // Start the audio engine on the player's first click or key press
 if (typeof window !== 'undefined') {
+  /**
+   * Unlock browser audio after the player's first pointer or keyboard interaction.
+   *
+   * @returns {void}
+   */
   const unlock = () => {
     audio()
     window.removeEventListener('pointerdown', unlock)
@@ -60,6 +86,19 @@ if (typeof window !== 'undefined') {
 }
 
 // One note: a waveform that fades in quickly and dies away
+/**
+ * Play a synthesized note through the shared master gain.
+ *
+ * @param {AudioContext} ctx Browser audio context.
+ * @param {object} options Note settings.
+ * @param {number} options.frequency Starting frequency in hertz.
+ * @param {OscillatorType} [options.type='sine'] Oscillator waveform.
+ * @param {number} [options.start=0] Delay before playback, in seconds.
+ * @param {number} [options.length=0.2] Note duration, in seconds.
+ * @param {number} [options.volume=0.5] Peak gain for the note.
+ * @param {number} [options.slideTo] Optional ending frequency for a pitch glide.
+ * @returns {void}
+ */
 function tone(ctx, { frequency, type = 'sine', start = 0, length = 0.2, volume = 0.5, slideTo }) {
   const time = ctx.currentTime + start
   const oscillator = ctx.createOscillator()
@@ -76,6 +115,17 @@ function tone(ctx, { frequency, type = 'sine', start = 0, length = 0.2, volume =
 }
 
 // A short burst of filtered noise, for drums and thuds
+/**
+ * Generate and play a short filtered noise burst.
+ *
+ * @param {AudioContext} ctx Browser audio context.
+ * @param {object} options Noise settings.
+ * @param {number} [options.start=0] Delay before playback, in seconds.
+ * @param {number} [options.length=0.25] Noise duration, in seconds.
+ * @param {number} [options.volume=0.5] Peak gain for the noise.
+ * @param {number} [options.frequency=400] Low-pass filter cutoff frequency.
+ * @returns {void}
+ */
 function noise(ctx, { start = 0, length = 0.25, volume = 0.5, frequency = 400 }) {
   const time = ctx.currentTime + start
   const buffer = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * length), ctx.sampleRate)
@@ -95,6 +145,11 @@ function noise(ctx, { start = 0, length = 0.25, volume = 0.5, frequency = 400 })
 
 // Augustus "speaking": a soft, low blip for each few letters as his words type out
 let lastBlip = 0
+/**
+ * Play a throttled Augustus voice blip for typed dialogue.
+ *
+ * @returns {void}
+ */
 export function playVoiceBlip() {
   const ctx = audio()
   if (!ctx) return
@@ -105,6 +160,11 @@ export function playVoiceBlip() {
 }
 
 // Favour went up: two rising bell notes
+/**
+ * Play the ascending sound used when favour increases.
+ *
+ * @returns {void}
+ */
 export function playFavourUp() {
   const ctx = audio()
   if (!ctx) return
@@ -113,6 +173,11 @@ export function playFavourUp() {
 }
 
 // Favour went down: a low falling note with a dull thud
+/**
+ * Play the falling sound used when favour decreases.
+ *
+ * @returns {void}
+ */
 export function playFavourDown() {
   const ctx = audio()
   if (!ctx) return
@@ -121,6 +186,11 @@ export function playFavourDown() {
 }
 
 // A new entry in the Annals: a coin landing
+/**
+ * Play a metallic coin sound for a newly unlocked Annals entry.
+ *
+ * @returns {void}
+ */
 export function playCoin() {
   const ctx = audio()
   if (!ctx) return
@@ -130,6 +200,11 @@ export function playCoin() {
 }
 
 // A new chapter: a short brass-like call
+/**
+ * Play a short brass-like transition sound for a new chapter.
+ *
+ * @returns {void}
+ */
 export function playChapter() {
   const ctx = audio()
   if (!ctx) return
@@ -141,6 +216,12 @@ export function playChapter() {
 }
 
 // The end of the story: a fanfare, a gentle close, or the drums of exile
+/**
+ * Play the ending sound associated with the player's final favour outcome.
+ *
+ * @param {'exile'|'citizen'|'friend'} endingId Ending identifier.
+ * @returns {void}
+ */
 export function playEnding(endingId) {
   const ctx = audio()
   if (!ctx) return

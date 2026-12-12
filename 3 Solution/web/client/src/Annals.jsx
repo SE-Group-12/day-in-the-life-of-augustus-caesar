@@ -11,9 +11,24 @@ import annalsEntries from './annalsEntries'
 // askedTopics: every question topic the player has asked, in any chapter or chat
 // newEntryIds: entries unlocked since the player last opened this, marked "New"
 
+/**
+ * Render the Annals of Augustus as a modal record of discovered historical topics.
+ *
+ * @param {object} props Component properties.
+ * @param {Set<string>} props.askedTopics Dialogue topic identifiers asked by the player.
+ * @param {string[]} props.newEntryIds Entries unlocked since the Annals was last viewed.
+ * @param {() => void} props.onClose Callback invoked when the dialog closes.
+ * @returns {import('react').JSX.Element} The Annals dialog.
+ */
 function Annals({ askedTopics, newEntryIds, onClose }) {
   const dialogRef = useRef(null)
   const headingRef = useRef(null)
+  /**
+   * Determine whether an Annals entry has been revealed.
+   *
+   * @param {object} entry Annals entry.
+   * @returns {boolean} True when at least one unlocking topic was asked.
+   */
   const isUnlocked = (entry) => entry.unlockedBy.some((topicId) => askedTopics.has(topicId))
   const unlockedCount = annalsEntries.filter(isUnlocked).length
 

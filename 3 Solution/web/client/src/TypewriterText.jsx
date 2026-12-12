@@ -18,9 +18,24 @@ const PAUSES = {
   '—': 140,
 }
 
+/**
+ * Determine whether the user has enabled reduced-motion preferences.
+ *
+ * @returns {boolean} True when animation should be reduced.
+ */
 const prefersReducedMotion = () =>
   typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
+/**
+ * Render dialogue text with an optional letter-by-letter typewriter effect.
+ *
+ * @param {object} props Component properties.
+ * @param {string} props.text Full text to display.
+ * @param {string} [props.className=''] Optional CSS class names.
+ * @param {() => void} [props.onDone] Callback invoked after the text is complete.
+ * @param {(letter: string) => void} [props.onLetter] Callback invoked for each typed non-space character.
+ * @returns {import('react').JSX.Element} The rendered dialogue paragraph.
+ */
 function TypewriterText({ text, className, onDone, onLetter }) {
   const [shown, setShown] = useState(() => (prefersReducedMotion() ? text.length : 0))
   const done = shown >= text.length
