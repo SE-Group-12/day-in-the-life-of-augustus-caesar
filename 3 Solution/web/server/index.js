@@ -1,7 +1,17 @@
-import express from 'express'
-import cors from 'cors'
-import fs from 'node:fs/promises'
-import path from 'node:path'
+import express from 'express';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+
+import {
+    securityHeaders,
+    corsMiddleware,
+    requestSizeLimit,
+} from './middleware/security.js';
+
+import { apiLimiter } from './middleware/rateLimiter.js';
+import { validateChatMessage } from './middleware/validateRequest.js';
+import { errorHandler } from './middleware/errorHandler.js';
+
 
 const app = express()
 const PORT = 3001
@@ -81,8 +91,23 @@ async function describeEnding(endingId) {
   return { id: endingId, ...endings[endingId] }
 }
 
-app.use(cors())
-app.use(express.json())
+// Hide the Express version from HTTP responses.
+app.disable('x-powered-by');
+
+// Apply security-related HTTP headers.
+app.use(securityHeaders);
+
+// Restrict browser-based cross-origin requests.
+app.use(corsMiddleware);
+
+// Reject excessively large JSON request bodies.
+app.use(express.json({
+    limit: requestSizeLimit,
+    strict: true,
+}));
+
+// Limit repeated API requests.
+app.use('/api', apiLimiter);
 
 // Only allow simple ids like "chapter-1" or "chat_1", so a request can't reach files outside data/
 // with something like "../"
