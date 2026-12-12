@@ -166,6 +166,23 @@ async function writeJSONFileSecure(filePath, data) {
 }
 
 
+function redact PersonalInformation(message) {
+    return message
+    
+        // Redact email addresses.
+        .replace(
+            /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi,
+            '[email address removed]',
+        )
+        
+        // Redact UK mobile and landline-style telephone numbers.
+        .replace(
+            '/(?<!\w)(?:\+44\s?|0)(?:\d[\s().-]?){9,10}(?!\w)/g',
+            '[telephone number removed]',
+        );
+}
+
+
 const countQuestions = (chat) => (chat?.messages || []).filter((message) => message.speaker === 'You').length
 
 async function readDialogueOrNull(chapterId) {
@@ -753,7 +770,7 @@ app.post('/api/chat', validateChatMessage, async (req, res) => {
       }
     }
 
-    const cleanMessage = message.trim()
+    const cleanMessage = redactPersonalInformation(message);
     const currentFavour = Number(player.favour) || 0
     // Questions already asked in this chapter, in this chat or any other
     const chapterRecord = getChapterRecord(player, chapterId)
