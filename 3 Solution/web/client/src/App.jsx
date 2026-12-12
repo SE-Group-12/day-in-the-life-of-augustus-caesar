@@ -1546,6 +1546,7 @@ function App() {
                 {/* A short reminder of how to play, always on screen (R-UI-05) */}
                 <p className="reply-hint" id="reply-hint">
                   Pick a question or type your own. Each answer can raise or lower his favour.
+                  Do not include personal or sensitive information. Conversations are saved.
                 </p>
               </div>
               <form className="custom-reply" onSubmit={sendCustomReply}>
