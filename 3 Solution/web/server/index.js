@@ -140,9 +140,12 @@ async function writeJSONFileSecure(filePath, data) {
         recursive: true,
         mode: 0o700,
     });
-    
+
+    // Restrict access to the data directory where supported.
+    await fs.chmod(directory, 0o700).catch(() => {});
+
     const temporaryPath = `${filePath}.${randomUUID()}.tmp`;
-    
+
     try {
         // Write to a temporary file first to reduce the risk of
         // leaving a partially written JSON file.
@@ -155,9 +158,9 @@ async function writeJSONFileSecure(filePath, data) {
                 flag: 'wx',
             },
         );
-        
+
         await fs.rename(temporaryPath, filePath);
-        
+
         // Apply restricted permissions to the completed file.
         await fs.chmod(filePath, 0o600).catch(() => {});
     } catch (error) {
@@ -178,7 +181,7 @@ function redactPersonalInformation(message) {
         
         // Redact UK mobile and landline-style telephone numbers.
         .replace(
-            '/(?<!\w)(?:\+44\s?|0)(?:\d[\s().-]?){9,10}(?!\w)/g',
+            /(?<!\w)(?:\+44\s?|0)(?:\d[\s().-]?){9,10}(?!\w)/g,
             '[telephone number removed]',
         );
 }
@@ -817,7 +820,6 @@ app.post('/api/chat', validateChatMessage, async (req, res) => {
     }
 
     // Auto-create data/chat-history/ folders if missing
-    await fs.mkdir(path.dirname(chatFilePath), { recursive: true });
     await writeJSONFileSecure(chatFilePath, updatedChat);
     await pruneOldChats(chapterId, chatId);
 
