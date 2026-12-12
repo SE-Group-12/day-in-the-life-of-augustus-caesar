@@ -1533,6 +1533,7 @@ function App() {
                 <input
                   id="custom-reply-input"
                   type="text"
+                  maxLength={2000}
                   placeholder="Ask Augustus anything…"
                   aria-describedby="reply-hint"
                   value={reply}
