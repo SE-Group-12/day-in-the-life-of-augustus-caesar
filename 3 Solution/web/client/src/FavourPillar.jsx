@@ -4,6 +4,14 @@
 const FLUTES = [6, 11, 16, 20, 24, 29, 34]
 const JOINTS = [25, 50, 75]
 
+/**
+ * Render a Roman column whose gold fill represents the player's current favour.
+ *
+ * @param {object} props Component properties.
+ * @param {number} props.favour Current favour percentage.
+ * @param {number} props.enemyThreshold Favour percentage that represents the enemy boundary.
+ * @returns {import('react').JSX.Element} The favour pillar SVG composition.
+ */
 function FavourPillar({ favour, enemyThreshold }) {
   const level = Math.min(100, Math.max(0, favour)) / 100
 

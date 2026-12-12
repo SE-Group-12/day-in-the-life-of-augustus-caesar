@@ -17,6 +17,16 @@ const METALS = {
 
 const LEGEND = 'CAESAR · AVGVSTVS · DIVI · F · PATER · PATRIAE ·'
 
+/**
+ * Render an accessible, metal-styled Roman coin with a generated React identity.
+ *
+ * @param {object} props Component properties.
+ * @param {'gold'|'silver'|'bronze'} [props.metal='gold'] Coin metal treatment.
+ * @param {number} [props.size=120] Rendered width and height in pixels.
+ * @param {string} [props.label] Accessible image label; omitted for decorative coins.
+ * @param {string} [props.className=''] Optional CSS class names.
+ * @returns {import('react').JSX.Element} The coin SVG.
+ */
 function RomanCoin({ metal = 'gold', size = 120, label, className = '' }) {
   const id = useId().replace(/:/g, '')
   const colours = METALS[metal] || METALS.gold
