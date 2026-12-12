@@ -680,16 +680,12 @@ app.delete(['/api/progress', '/api/progress/:chatId'], async (req, res) => {
 })
 
 // Update the current chat with a new message
-app.post('/api/chat', async (req, res) => {
+app.post('/api/chat', validateChatMessage, async (req, res) => {
   // Favour and chapter unlocks are worked out here, never taken from the request
   const { chapterId = 'chapter-1', chatId = 'chat_1', message } = req.body
 
   if (!isSafeId(chapterId) || !isSafeId(chatId)) {
     return res.status(400).json({ error: 'Invalid chapterId or chatId' })
-  }
-
-  if (typeof message !== 'string' || !message.trim()) {
-    return res.status(400).json({ error: 'Message is required' })
   }
 
   const chapterIndex = CHAPTER_IDS.indexOf(chapterId)
@@ -807,6 +803,11 @@ app.post('/api/chat', async (req, res) => {
   }
 })
 
+
+// Handle errors from routes and middleware consistently.
+app.use(errorHandler);
+
+
 app.listen(PORT, () => {
   console.log(`Server is running on http://localhost:${PORT}`)
-})
+});

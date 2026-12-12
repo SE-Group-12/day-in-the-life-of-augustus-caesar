@@ -1,6 +1,7 @@
 import helmet from 'helmet';
 import cors from 'cors';
 
+
 /**
  * List of frontend origins permitted to make cross-origin requests.
  *
@@ -14,6 +15,7 @@ const allowedOrigins = [
     'http://127.0.0.1:5173',
 ];
 
+
 /**
  * Configuration options for Cross-Origin Resource Sharing (CORS).
  *
@@ -25,16 +27,19 @@ const allowedOrigins = [
 const corsOptions = {
     origin: (origin, callback) => {
         if (!origin || allowedOrigins.includes(origin)) {
-            callback(null, true);
-            return;
+            return callback(null, true);
         }
 
-        callback(new Error('Origin not permitted by CORS'));
+        const error = new Error('Origin not permitted by CORS');
+        error.status = 403;
+        return callback(error);
     },
-    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
-    allowedHeaders: ['Content-Type', 'Authorization'],
+
+    methods: ['GET', 'POST', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type'],
     credentials: false,
 };
+
 
 /**
  * Helmet middleware that applies HTTP security headers
@@ -44,6 +49,7 @@ const corsOptions = {
  */
 export const securityHeaders = helmet();
 
+
 /**
  * CORS middleware that restricts browser-based cross-origin
  * requests to the configured allowed origins.
@@ -51,6 +57,7 @@ export const securityHeaders = helmet();
  * @type {import('express').RequestHandler}
  */
 export const corsMiddleware = cors(corsOptions);
+
 
 /**
  * Maximum permitted request body size.
