@@ -1700,7 +1700,11 @@ function App() {
                   </li>
                 ))}
               </ol>
-              <p className="panel-footnote">Every word is remembered.</p>
+              <p className="panel-footnote">
+                Every word is remembered.
+                {' '}
+                <a href="/privacy.html">Privacy notice</a>
+              </p>
             </>
           )}
         </aside>
