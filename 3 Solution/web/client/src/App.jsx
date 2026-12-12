@@ -1725,7 +1725,7 @@ function App() {
                 <a href="/privacy.html">Privacy notice</a>
                 
                 <button
-                  type="button",
+                  type="button"
                   className="panel-toggle"
                   onClick={clearLocalBrowserData}
                 >
