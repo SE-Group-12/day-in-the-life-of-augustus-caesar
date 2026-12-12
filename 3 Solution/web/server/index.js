@@ -1,6 +1,7 @@
 import express from 'express';
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { randomUUID } from 'node:crypto';
 
 import {
     securityHeaders,
@@ -129,6 +130,42 @@ async function readJsonFile(filePath) {
   return JSON.parse(raw)
 }
 
+
+async function writeJSONFileSecure(filePath, data) {
+    const directory = path.dirname(filePath);
+    
+    // Create the data directory with restricted permissions.
+    await fs.mkdir(directory, {
+        recursive: true,
+        mode: 0o700,
+    });
+    
+    const temporaryPath = `${filePath}.${randomUUID()}.tmp`;
+    
+    try {
+        // Write to a temporary file first to reduce the risk of
+        // leaving a partially written JSON file.
+        await fs.writeFile(
+            temporaryPath,
+            JSON.stringify(data, null, 2),
+            {
+                encoding: 'utf8',
+                mode: 0o600,
+                flag: 'wx',
+            },
+        );
+        
+        await fs.rename(temporaryPath, filePath);
+        
+        // Apply restricted permissions to the completed file.
+        await fs.chmod(filePath, 0o600).catch(() => {});
+    } catch (error) {
+        await fs.rm(temporaryPath, { force: true }).catch(() => {});
+        throw error;
+    }
+}
+
+
 const countQuestions = (chat) => (chat?.messages || []).filter((message) => message.speaker === 'You').length
 
 async function readDialogueOrNull(chapterId) {
@@ -223,8 +260,7 @@ async function loadPlayer() {
 }
 
 async function savePlayer(player) {
-  await fs.mkdir(PLAYER_DIR, { recursive: true })
-  await fs.writeFile(PLAYER_PATH, JSON.stringify(player, null, 2), 'utf8')
+  await writeJSONFileSecure(PLAYER_PATH, player);
 }
 
 // The most favour the player could still reach: their favour now, plus the best favour gain from
@@ -763,9 +799,9 @@ app.post('/api/chat', validateChatMessage, async (req, res) => {
     }
 
     // Auto-create data/chat-history/ folders if missing
-    await fs.mkdir(path.dirname(chatFilePath), { recursive: true })
-    await fs.writeFile(chatFilePath, JSON.stringify(updatedChat, null, 2), 'utf8')
-    await pruneOldChats(chapterId, chatId)
+    await fs.mkdir(path.dirname(chatFilePath), { recursive: true });
+    await writeJSONFileSecure(chatFilePath, updatedChat);
+    await pruneOldChats(chapterId, chatId);
 
     // Work out unlocks with the new favour, and save them so they're never lost
     const updatedPlayer = {
