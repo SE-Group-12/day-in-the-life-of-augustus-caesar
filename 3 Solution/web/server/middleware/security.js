@@ -1,7 +1,6 @@
 import helmet from 'helmet';
 import cors from 'cors';
 
-
 /**
  * List of frontend origins permitted to make cross-origin requests.
  *
@@ -11,13 +10,12 @@ import cors from 'cors';
  * @type {string[]}
  */
 const allowedOrigins = (
-    process.env.FRONTEND_ORIGINS ||
-    'http://localhost:5173,http://127.0.0.1:5173'
+  process.env.FRONTEND_ORIGINS ||
+  'http://localhost:5173,http://127.0.0.1:5173'
 )
-    .split(',')
-    .map((origin) => origin.trim())
-    .filter(Boolean);
-
+  .split(',')
+  .map((origin) => origin.trim())
+  .filter(Boolean);
 
 /**
  * Configuration options for Cross-Origin Resource Sharing (CORS).
@@ -28,21 +26,20 @@ const allowedOrigins = (
  * @type {import('cors').CorsOptions}
  */
 const corsOptions = {
-    origin: (origin, callback) => {
-        if (!origin || allowedOrigins.includes(origin)) {
-            return callback(null, true);
-        }
+  origin: (origin, callback) => {
+    if (!origin || allowedOrigins.includes(origin)) {
+      return callback(null, true);
+    }
 
-        const error = new Error('Origin not permitted by CORS');
-        error.status = 403;
-        return callback(error);
-    },
+    const error = new Error('Origin not permitted by CORS');
+    error.status = 403;
+    return callback(error);
+  },
 
-    methods: ['GET', 'POST', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Content-Type'],
-    credentials: false,
+  methods: ['GET', 'POST', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type'],
+  credentials: false,
 };
-
 
 /**
  * Helmet middleware that applies HTTP security headers
@@ -52,7 +49,6 @@ const corsOptions = {
  */
 export const securityHeaders = helmet();
 
-
 /**
  * CORS middleware that restricts browser-based cross-origin
  * requests to the configured allowed origins.
@@ -60,7 +56,6 @@ export const securityHeaders = helmet();
  * @type {import('express').RequestHandler}
  */
 export const corsMiddleware = cors(corsOptions);
-
 
 /**
  * Maximum permitted request body size.

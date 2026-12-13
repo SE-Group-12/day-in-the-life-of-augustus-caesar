@@ -2186,3 +2186,103 @@ button.chapter-link:disabled {
 .sound-toggle[aria-pressed='false'] {
   opacity: 0.7;
 }
+
+
+/* ---------- Privacy notice modal ---------- */
+
+.privacy-dialog {
+  width: min(740px, calc(100vw - 24px));
+  max-height: calc(100vh - 40px);
+}
+
+.privacy-content {
+  padding-bottom: 0;
+}
+
+.privacy-header {
+  align-items: center;
+}
+
+.privacy-header-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.privacy-header h2 {
+  margin: 2px 0;
+  color: var(--imperial-red);
+  font-family: Georgia, serif;
+  font-size: clamp(1.4rem, 4vw, 1.8rem);
+  font-weight: 400;
+}
+
+.privacy-header h2:focus {
+  outline: none;
+}
+
+/* Privacy sections */
+
+.privacy-sections {
+  padding-bottom: 8px;
+}
+
+.privacy-section {
+  margin-top: 18px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid rgba(184, 134, 11, 0.25);
+}
+
+.privacy-section:last-child {
+  border-bottom: none;
+}
+
+.privacy-section h3 {
+  margin: 0 0 7px;
+  font-family: Georgia, serif;
+  font-size: 1.08rem;
+  color: var(--gold-dark);
+}
+
+.privacy-section p {
+  margin: 0;
+  line-height: 1.65;
+  color: var(--primary-text-color);
+}
+
+/* Highlight the shared-data disclosure */
+
+.privacy-important {
+  padding: 14px;
+  border: 1px solid rgba(128, 24, 24, 0.2);
+  border-left: 4px solid var(--imperial-red);
+  border-radius: 8px;
+  background: rgba(128, 24, 24, 0.035);
+}
+
+/* Modal footer */
+
+.privacy-actions {
+  margin-top: 12px;
+}
+
+/* Mobile layout */
+
+@media (max-width: 700px) {
+  .privacy-dialog {
+    max-height: calc(100dvh - 24px);
+  }
+
+  .privacy-header {
+    gap: 12px;
+  }
+
+  .privacy-header .roman-coin {
+    width: 64px;
+    height: 64px;
+  }
+
+  .privacy-section {
+    margin-top: 14px;
+    padding-bottom: 13px;
+  }
+}

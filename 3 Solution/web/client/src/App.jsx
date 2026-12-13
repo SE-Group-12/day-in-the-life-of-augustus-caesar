@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import './App.css'
 import FavourPillar from './FavourPillar'
 import Tutorial from './Tutorial'
+import PrivacyNotice from './components/PrivacyNotice'
 import Annals from './Annals'
 import RomanCoin from './RomanCoin'
 import annalsEntries from './annalsEntries'
@@ -35,11 +36,16 @@ import augustusThoughtful from './assets/augustus-thoughtful.png'
 import augustusPleased from './assets/augustus-pleased.png'
 import augustusMoved from './assets/augustus-moved.png'
 
-const API_BASE = 'http://localhost:3001'
+const API_BASE =
+  import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:3001';
 const DEFAULT_CHAT_ID = 'chat_1'
 // The whole story takes place over a single day, late in Augustus' life
 const STORY_YEAR = 'AD 12'
 const PROGRESS_KEY = 'augustus_progress'
+// Prevent local data from being recreated after the user clears browser data.
+// This restriction lasts until the current browser tab's session ends.
+const LOCAL_PERSISTENCE_DISABLED_KEY =
+  'augustus_local_persistence_disabled';
 // Set once the player has finished or skipped the how-to-play tour, so it only opens by itself once
 const TUTORIAL_KEY = 'augustus_tutorial_seen'
 // Annals entries the player has already seen, so newly unlocked ones can be marked "New"
@@ -238,9 +244,15 @@ function readStored(key) {
  */
 function writeStored(key, data) {
   try {
+    if (
+      sessionStorage.getItem(LOCAL_PERSISTENCE_DISABLED_KEY) === '1'
+    ) {
+      return;
+    }
+
     localStorage.setItem(key, JSON.stringify(data))
   } catch {
-    // Ignore storage quota or privacy-mode errors
+    // Ignore storage quota or privacy-mode errors.
   }
 }
 
@@ -354,6 +366,7 @@ function App() {
   )
   const [chatsListOpen, setChatsListOpen] = useState(true)
   const [tutorialOpen, setTutorialOpen] = useState(() => !readStored(TUTORIAL_KEY))
+  const [privacyOpen, setPrivacyOpen] = useState(false)
   // While the Annals is open: the entries that were new when it was opened (null when closed)
   const [annalsNewIds, setAnnalsNewIds] = useState(null)
   // A short notification when a question reveals a new entry: { titles } (null when hidden)
@@ -1526,6 +1539,7 @@ function App() {
                 {/* A short reminder of how to play, always on screen (R-UI-05) */}
                 <p className="reply-hint" id="reply-hint">
                   Pick a question or type your own. Each answer can raise or lower his favour.
+                  Do not include personal or sensitive information. Conversations are saved.
                 </p>
               </div>
               <form className="custom-reply" onSubmit={sendCustomReply}>
@@ -1533,6 +1547,7 @@ function App() {
                 <input
                   id="custom-reply-input"
                   type="text"
+                  maxLength={2000}
                   placeholder="Ask Augustus anything…"
                   aria-describedby="reply-hint"
                   value={reply}
@@ -1699,7 +1714,17 @@ function App() {
                   </li>
                 ))}
               </ol>
-              <p className="panel-footnote">Every word is remembered.</p>
+              <p className="panel-footnote">
+                <p>Every word is remembered.</p>
+                {' '}
+                <button
+                  type="button"
+                  className="panel-toggle"
+                  onClick={() => setPrivacyOpen(true)}
+                >
+                  Privacy notice
+                </button>
+              </p>
             </>
           )}
         </aside>
@@ -1813,6 +1838,12 @@ function App() {
           askedTopics={allAskedTopics}
           newEntryIds={annalsNewIds}
           onClose={() => setAnnalsNewIds(null)}
+        />
+      )}
+
+      {privacyOpen && (
+        <PrivacyNotice
+          onClose={() => setPrivacyOpen(false)}
         />
       )}
     </div>

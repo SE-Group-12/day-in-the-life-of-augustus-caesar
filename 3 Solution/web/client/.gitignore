@@ -7,8 +7,11 @@ yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
 
+# Dependencies
 node_modules
-dist
+
+# Build output
+dist/
 dist-ssr
 *.local
 
@@ -23,3 +26,8 @@ dist-ssr
 *.sln
 *.sw?
 package-lock.json
+
+# Environment variables
+.env
+.env.*
+!.env.example
