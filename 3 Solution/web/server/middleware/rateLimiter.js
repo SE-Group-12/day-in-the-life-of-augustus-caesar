@@ -9,12 +9,12 @@ import { rateLimit } from 'express-rate-limit';
  * @type {import('express').RequestHandler}
  */
 export const apiLimiter = rateLimit({
-    windowMs: 15 * 60 * 1000,
-    limit: 100,
-    standardHeaders: 'draft-8',
-    legacyHeaders: false,
-    message: {
-        success: false,
-        error: 'Too many requests. Please try again later.',
-    },
+  windowMs: 15 * 60 * 1000,
+  limit: 100,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  message: {
+    success: false,
+    error: 'Too many requests. Please try again later.',
+  },
 });

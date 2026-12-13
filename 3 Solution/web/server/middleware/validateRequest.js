@@ -10,38 +10,38 @@
  * @returns {void} Sends a validation error or passes control to the next middleware.
  */
 export const validateChatMessage = (req, res, next) => {
-    const { message } = req.body ?? {};
+  const { message } = req.body ?? {};
 
-    if (typeof message !== 'string') {
-        res.status(400).json({
-            success: false,
-            error: 'Message must be a string.',
-        });
+  if (typeof message !== 'string') {
+    res.status(400).json({
+      success: false,
+      error: 'Message must be a string.',
+    });
 
-        return;
-    }
+    return;
+  }
 
-    const trimmedMessage = message.trim();
+  const trimmedMessage = message.trim();
 
-    if (!trimmedMessage) {
-        res.status(400).json({
-            success: false,
-            error: 'Message cannot be empty.',
-        });
+  if (!trimmedMessage) {
+    res.status(400).json({
+      success: false,
+      error: 'Message cannot be empty.',
+    });
 
-        return;
-    }
+    return;
+  }
 
-    if (trimmedMessage.length > 2000) {
-        res.status(400).json({
-            success: false,
-            error: 'Message cannot exceed 2,000 characters.',
-        });
+  if (trimmedMessage.length > 2000) {
+    res.status(400).json({
+      success: false,
+      error: 'Message cannot exceed 2,000 characters.',
+    });
 
-        return;
-    }
+    return;
+  }
 
-    req.body.message = trimmedMessage;
+  req.body.message = trimmedMessage;
 
-    next();
+  next();
 };

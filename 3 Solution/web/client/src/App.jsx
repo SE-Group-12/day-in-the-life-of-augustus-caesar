@@ -36,7 +36,7 @@ import augustusPleased from './assets/augustus-pleased.png'
 import augustusMoved from './assets/augustus-moved.png'
 
 const API_BASE =
-  import.meta.env.VITE_API_BASE_URL || 'http://localhost:3001';
+  import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:3001';
 const DEFAULT_CHAT_ID = 'chat_1'
 // The whole story takes place over a single day, late in Augustus' life
 const STORY_YEAR = 'AD 12'
