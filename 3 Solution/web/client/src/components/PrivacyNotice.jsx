@@ -135,9 +135,14 @@ function PrivacyNotice({ onClose }) {
               Do not submit passwords, contact details or
               other personal or sensitive information.
               The application applies limited automatic
-              redaction to certain email addresses and
-              telephone numbers, but this cannot identify
-              all personal information.
+              redaction before a message is saved, removing
+              email addresses, telephone numbers, payment
+              card numbers, postcodes, street addresses,
+              dates of birth, and names, home towns or
+              schools given in phrases such as "my name
+              is…", "I live in…" or "I go to… School".
+              This cannot identify all personal
+              information.
             </p>
           </section>
 

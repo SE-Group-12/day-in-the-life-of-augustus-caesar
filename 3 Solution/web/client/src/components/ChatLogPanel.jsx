@@ -10,7 +10,7 @@
  * @param {string} props.chatId The chat on screen.
  * @param {boolean} props.sending Whether a question is waiting for an answer.
  * @param {boolean} props.newChatDisabled Whether New chat is unavailable (after an ending).
- * @param {object[]} props.chatExchanges Questions and answers to show, newest first.
+ * @param {object[]} props.chatExchanges Questions and answers to show, oldest first (R-CF-08).
  * @param {import('react').RefObject} props.historyRef Ref for the scrolling conversation list.
  * @returns {import('react').JSX.Element}
  */
@@ -125,49 +125,69 @@ function ChatLogPanel({
           </div>
 
           <ol className="chat-history" ref={historyRef}>
-            {chatExchanges.map((exchange, index) => (
-              <li
-                key={exchange.key}
-                className={`chat-exchange${index === 0 ? ' is-latest' : ''}`}
-              >
-                <p className="chat-exchange-label">
-                  {exchange.answer?.ending
-                    ? 'The end'
-                    : exchange.number
-                      ? `Question ${exchange.number}`
-                      : 'Opening'}
-                  {index === 0 && exchange.number > 0 && (
-                    <span className="chat-latest-tag">Latest</span>
-                  )}
-                </p>
-                {exchange.question && (
-                  <p className="chat-bubble from-player">
-                    <span className="sr-only">You: </span>
-                    {exchange.question.text}
+            {chatExchanges.map((exchange, index) => {
+              const isLatest = index === chatExchanges.length - 1
+              return (
+                <li
+                  key={exchange.key}
+                  className={`chat-exchange${isLatest ? ' is-latest' : ''}`}
+                >
+                  <p className="chat-exchange-label">
+                    {exchange.answer?.ending
+                      ? 'The end'
+                      : exchange.number
+                        ? `Question ${exchange.number}`
+                        : 'Opening'}
+                    {isLatest && exchange.number > 0 && (
+                      <span className="chat-latest-tag">Latest</span>
+                    )}
                   </p>
-                )}
-                {exchange.answer && (
-                  <div className="chat-answer">
-                    <span className="chat-seal" aria-hidden="true">A</span>
-                    <p className="chat-bubble from-augustus">
-                      <span className="sr-only">Augustus: </span>
-                      {exchange.answer.text}
-                      {typeof exchange.answer.favourChange === 'number' &&
-                        exchange.answer.favourChange !== 0 && (
-                          <span
-                            className={`chat-favour ${
-                              exchange.answer.favourChange > 0 ? 'is-positive' : 'is-negative'
-                            }`}
-                          >
-                            {exchange.answer.favourChange > 0 ? '+' : ''}
-                            {exchange.answer.favourChange} favour
+                  {exchange.question && (
+                    <p className="chat-bubble from-player">
+                      <span className="sr-only">You: </span>
+                      {exchange.question.text}
+                    </p>
+                  )}
+                  {exchange.answer && (
+                    <div className="chat-answer">
+                      <span className="chat-seal" aria-hidden="true">A</span>
+                      <p className="chat-bubble from-augustus">
+                        <span className="sr-only">Augustus: </span>
+                        {exchange.answer.text}
+                        {typeof exchange.answer.favourChange === 'number' &&
+                          exchange.answer.favourChange !== 0 && (
+                            <span
+                              className={`chat-favour ${
+                                exchange.answer.favourChange > 0 ? 'is-positive' : 'is-negative'
+                              }`}
+                            >
+                              {exchange.answer.favourChange > 0 ? '+' : ''}
+                              {exchange.answer.favourChange} favour
+                            </span>
+                          )}
+                        {/* Where the answer comes from (R-SR-03). Small talk and refusals have none.
+                            A quote repeats words the source says he said; anything else is his
+                            words written for the game, based on the source (R-SR-06/08, R-HA-07). */}
+                        {exchange.answer.source && (
+                          <span className="chat-source">
+                            {exchange.answer.quote
+                              ? 'Quoted (in translation) from: '
+                              : 'Based on (wording imagined): '}
+                            <cite>{exchange.answer.source}</cite>
                           </span>
                         )}
-                    </p>
-                  </div>
-                )}
-              </li>
-            ))}
+                        {/* Where historians disagree, a note says so (R-HA-04) */}
+                        {exchange.answer.note && (
+                          <span className="chat-note">
+                            <strong>Historians’ note:</strong> {exchange.answer.note}
+                          </span>
+                        )}
+                      </p>
+                    </div>
+                  )}
+                </li>
+              )
+            })}
           </ol>
           <div className="panel-footnote">
             <p>Every word is remembered.</p>

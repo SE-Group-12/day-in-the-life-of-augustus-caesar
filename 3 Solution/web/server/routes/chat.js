@@ -1,9 +1,10 @@
 import express from 'express'
-import { CHAPTER_IDS, FINAL_CHAPTER_ID, ZERO_FAVOUR_LIMIT } from '../config.js'
+import { CHAPTER_IDS, FAREWELL_ENDING, FINAL_CHAPTER_ID, ZERO_FAVOUR_LIMIT } from '../config.js'
+import { chatLimiter } from '../middleware/rateLimiter.js'
 import { validateChatMessage } from '../middleware/validateRequest.js'
 import { createDefaultChat, pruneOldChats } from '../services/chats.js'
 import { chooseEnding, describeEnding } from '../services/endings.js'
-import { resolveReply } from '../services/matching.js'
+import { ALREADY_ANSWERED_PREFIX, isTopic, resolveReply } from '../services/matching.js'
 import {
   describeChapterProgress,
   getChapterAccess,
@@ -26,7 +27,7 @@ import { redactPersonalInformation } from '../utils/privacy.js'
 const router = express.Router()
 
 // Update the current chat with a new message
-router.post('/chat', validateChatMessage, async (req, res) => {
+router.post('/chat', chatLimiter, validateChatMessage, async (req, res) => {
   // Favour and chapter unlocks are worked out here, never taken from the request
   const { chapterId = 'chapter-1', chatId = 'chat_1', message } = req.body
 
@@ -69,29 +70,39 @@ router.post('/chat', validateChatMessage, async (req, res) => {
     const chapterRecord = getChapterRecord(player, chapterId)
     const askedTopicIds = new Set(chapterRecord.askedTopics)
     const resolved = resolveReply(dialogue, cleanMessage, currentFavour, chat.messages)
-    const { topicId, source } = resolved
+    const { topicId, source, quote, note } = resolved
     let { speech, favourChange } = resolved
+    // Small talk and requests for clarification aren't questions: they don't move the chapter on.
+    // A refusal doesn't either, but it does cost favour.
+    const isQuestion = topicId === 'fallback' || isTopic(topicId)
 
-    // Asking the same thing again gets the same answer, but can't be used to farm (or lose) favour
-    const isRepeat = topicId !== 'fallback' && askedTopicIds.has(topicId)
+    // Asking the same thing again can't be used to farm (or lose) favour. In this chat Augustus
+    // just reminds the player of his answer; asked in another chat, he gives it again in full.
+    const isRepeat = isTopic(topicId) && askedTopicIds.has(topicId)
     if (isRepeat) {
-      speech = `I have answered this already, but I will indulge you. ${speech}`
+      if (!resolved.repeatedInChat) speech = `${ALREADY_ANSWERED_PREFIX} ${speech}`
       favourChange = 0
     }
     const nextFavour = Math.min(100, Math.max(0, currentFavour + favourChange))
 
-    // Count questions in a row that leave favour at 0%; enough of them ends the story in exile
-    const zeroFavourStreak = nextFavour === 0 ? (Number(player.zeroFavourStreak) || 0) + 1 : 0
+    // Count questions in a row that leave favour at 0%; enough of them ends the story in exile.
+    // Small talk and clarifications leave the count as it was.
+    const previousStreak = Number(player.zeroFavourStreak) || 0
+    const zeroFavourStreak =
+      topicId === 'small-talk' || topicId === 'clarify' ? previousStreak : nextFavour === 0 ? previousStreak + 1 : 0
 
     // In the final chapter, the story ends once every one of its questions has been asked
     const finalTopicIds = (dialogue?.suggestedReplies || []).map((item) => item.topicId)
-    const askedAfterThis = new Set([...askedTopicIds, topicId])
+    const askedAfterThis = isTopic(topicId) ? new Set([...askedTopicIds, topicId]) : askedTopicIds
     const finishedFinalChapter =
       chapterId === FINAL_CHAPTER_ID && finalTopicIds.length > 0 && finalTopicIds.every((id) => askedAfterThis.has(id))
 
     let endingId = null
     if (zeroFavourStreak >= ZERO_FAVOUR_LIMIT) endingId = 'exile'
     else if (finishedFinalChapter) endingId = chooseEnding(nextFavour)
+    // Saying goodbye (and then yes to "You wish to leave?") ends the visit early, with the middle
+    // ending whatever the favour
+    else if (resolved.smallTalk === 'leave') endingId = FAREWELL_ENDING
     const ending = await describeEnding(endingId)
 
     const updatedChat = {
@@ -101,8 +112,10 @@ router.post('/chat', validateChatMessage, async (req, res) => {
       messages: [
         ...chat.messages,
         // topicId lets the page drop a suggested question once it has been typed instead of clicked
-        { speaker: 'You', text: cleanMessage, topicId },
-        { speaker: 'Augustus', text: speech, source, favourChange },
+        // A refused message isn't kept, so it never shows again in the saved chat
+        { speaker: 'You', text: topicId === 'refusal' ? '(Message withheld)' : cleanMessage, topicId },
+        // confirmLeave: he has asked "You wish to leave?", so the next message is read as the answer
+        { speaker: 'Augustus', text: speech, source, ...(quote ? { quote } : {}), ...(note ? { note } : {}), favourChange,...(resolved.smallTalk === 'farewell' ? { confirmLeave: true } : {}) },
         // Augustus' closing words are kept in the chat as the last message of the story
         ...(ending ? [{ speaker: 'Augustus', text: ending.speech, ending: ending.id }] : []),
       ],
@@ -121,8 +134,8 @@ router.post('/chat', validateChatMessage, async (req, res) => {
       chapters: {
         ...player.chapters,
         [chapterId]: {
-          askedTopics: topicId === 'fallback' ? chapterRecord.askedTopics : [...askedAfterThis],
-          questions: chapterRecord.questions + 1,
+          askedTopics: [...askedAfterThis],
+          questions: chapterRecord.questions + (isQuestion ? 1 : 0),
         },
       },
     }
@@ -133,6 +146,8 @@ router.post('/chat', validateChatMessage, async (req, res) => {
     return res.json({
       speech,
       source,
+      quote: Boolean(quote),
+      note: note || '',
       topicId,
       favour: nextFavour,
       favourChange,

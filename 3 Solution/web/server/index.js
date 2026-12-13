@@ -11,6 +11,7 @@ import dialogueRoutes from './routes/dialogue.js'
 import chatsRoutes from './routes/chats.js'
 import progressRoutes from './routes/progress.js'
 import chatRoutes from './routes/chat.js'
+import adminRoutes from './routes/admin.js'
 
 // The game's server: sets up security, then hands each request to the matching file in routes/.
 //
@@ -47,6 +48,7 @@ app.use('/api', dialogueRoutes)
 app.use('/api', chatsRoutes)
 app.use('/api', progressRoutes)
 app.use('/api', chatRoutes)
+app.use('/api', adminRoutes)
 
 // Handle errors from routes and middleware consistently.
 app.use(errorHandler)

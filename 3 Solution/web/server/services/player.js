@@ -8,13 +8,15 @@ import {
   STARTING_FAVOUR,
 } from '../config.js'
 import { readChapterChats, readDialogueOrNull, readJsonFile, writeJSONFileSecure } from '../utils/files.js'
-import { getAskedTopicIds } from './matching.js'
+import { getAskedTopicIds, NOT_QUESTION_TOPICS } from './matching.js'
 
 // The player's progress through the story (see PLAYER_PATH in config.js): loading and saving it,
 // and working out which chapters are open.
 
-// How many questions were asked in a saved chat
-export const countQuestions = (chat) => (chat?.messages || []).filter((message) => message.speaker === 'You').length
+// How many questions were asked in a saved chat (small talk, refusals and clarifications don't count)
+export const countQuestions = (chat) =>
+  (chat?.messages || []).filter((message) => message.speaker === 'You' && !NOT_QUESTION_TOPICS.has(message.topicId))
+    .length
 
 // The player's record for one chapter: the topics asked there and how many questions in total
 export function getChapterRecord(player, chapterId) {

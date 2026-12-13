@@ -6,6 +6,9 @@ import path from 'node:path'
 export const PORT = Number(process.env.PORT) || 3001
 export const HOST = process.env.HOST || '127.0.0.1'
 
+// Password for the staff page (R-SEC-10), set in .env. Left empty, the staff page is switched off.
+export const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || ''
+
 // Where everything is saved. Paths are relative to the folder the server is started from.
 export const DATA_DIR = path.resolve('data')
 export const DIALOGUE_DIR = path.join(DATA_DIR, 'dialogue')
@@ -38,6 +41,9 @@ export const FINAL_CHAPTER_ID = CHAPTER_IDS.at(-1)
 export const ZERO_FAVOUR_LIMIT = 5
 export const LOW_ENDING_BELOW = 20
 export const HIGH_ENDING_FROM = 80
+// Saying goodbye to Augustus ("bye", "farewell"), then yes when he asks if you're sure, ends the
+// story early with this ending
+export const FAREWELL_ENDING = 'citizen'
 
 // Oldest chats are deleted once a chapter has more than this many
 export const MAX_SAVED_CHATS_PER_CHAPTER = 50

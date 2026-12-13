@@ -1,7 +1,7 @@
 {
   "chapterId": "chapter-1",
   "title": "First Light",
-  "introSummary": "Salve, visitor. I am Imperator Caesar Augustus—once Octavian, adopted son of Julius Caesar, and now Princeps of a Rome finally at peace after decades of civil war. It is AD 12, and for nearly forty years the Republic has stood transformed under my guidance. Ask me of my ambitions for this city, how I balance power with the Senate, or how I keep the Roman people fed and loyal.",
+  "introSummary": "Salve, visitor. I am Augustus, Caesar’s adopted heir, who ended the civil wars and brought Rome peace. Ask me what you will.",
   "openingLine": "Salve, stranger. I am Augustus, Princeps of Rome. What would you know of my city?",
   "suggestedReplies": [
     {
@@ -126,7 +126,8 @@
         "high": {
           "reply": "To you, friend, I will speak plainly: I found Rome a city of bricks, and I will leave it a city of marble.",
           "favourChange": 6,
-          "source": "Suetonius, Life of Augustus, 28"
+          "source": "Suetonius, Life of Augustus, 28",
+          "quote": true
         }
       }
     },
@@ -235,7 +236,8 @@
       "responses": {
         "mid": {
           "reply": "I was born Gaius Octavius. The Senate named me Augustus, \"the revered one\", in honour of my service to Rome. A name earned, not inherited.",
-          "favourChange": 5
+          "favourChange": 5,
+          "source": "Suetonius, Life of Augustus, 7; Res Gestae Divi Augusti, 34"
         }
       }
     },
@@ -257,7 +259,8 @@
       "responses": {
         "mid": {
           "reply": "My great-uncle, in truth. He adopted me in his will, and with his name I inherited his enemies and his destiny.",
-          "favourChange": 5
+          "favourChange": 5,
+          "source": "Suetonius, Life of Augustus, 8"
         }
       }
     },
@@ -279,7 +282,8 @@
       "responses": {
         "mid": {
           "reply": "I hunted them down. At Philippi, Brutus and Cassius fell, and Caesar was avenged.",
-          "favourChange": 5
+          "favourChange": 5,
+          "source": "Res Gestae Divi Augusti, 2; Suetonius, Life of Augustus, 13"
         }
       }
     },
@@ -300,7 +304,8 @@
       "responses": {
         "mid": {
           "reply": "Ending the civil wars. After my victory at Actium, Rome no longer bled by its own hand.",
-          "favourChange": 5
+          "favourChange": 5,
+          "source": "Res Gestae Divi Augusti, 3 and 34"
         }
       }
     },
@@ -323,7 +328,9 @@
       "responses": {
         "mid": {
           "reply": "I found Rome a city of brick and left it a city of marble. In a single year I restored eighty-two temples.",
-          "favourChange": 5
+          "favourChange": 5,
+          "source": "Suetonius, Life of Augustus, 28; Res Gestae Divi Augusti, 20",
+          "quote": true
         }
       }
     },
@@ -342,7 +349,8 @@
       "responses": {
         "mid": {
           "reply": "Three times in my rule, the doors of Janus's temple were closed, a sign that Rome was at peace. Before me, it had happened only twice.",
-          "favourChange": 5
+          "favourChange": 5,
+          "source": "Res Gestae Divi Augusti, 13; Suetonius, Life of Augustus, 22"
         }
       }
     },
@@ -360,7 +368,8 @@
       "responses": {
         "mid": {
           "reply": "\"First citizen.\" Not king, not dictator. Simply the first among equals.",
-          "favourChange": 5
+          "favourChange": 5,
+          "source": "Res Gestae Divi Augusti, 7 and 34"
         }
       }
     },
@@ -380,7 +389,9 @@
       "responses": {
         "mid": {
           "reply": "I returned the Republic to the Senate and people of Rome. In gratitude, they trusted me to protect it.",
-          "favourChange": 5
+          "favourChange": 5,
+          "source": "Res Gestae Divi Augusti, 34",
+          "note": "Augustus claimed he handed power back. Many historians, from Tacitus onwards, argue he kept real control through the army and his own authority."
         }
       }
     },
@@ -399,7 +410,8 @@
       "responses": {
         "mid": {
           "reply": "Choose your words carefully. Rome drove out its kings long ago. I am princeps, nothing more.",
-          "favourChange": -5
+          "favourChange": -5,
+          "source": "Suetonius, Life of Augustus, 52–53"
         }
       }
     },
@@ -415,7 +427,8 @@
       "responses": {
         "mid": {
           "reply": "Agrippa commanded my fleet, yes. But he fought for my cause, and it is my name Rome remembers.",
-          "favourChange": -5
+          "favourChange": -5,
+          "source": "Suetonius, Life of Augustus, 16; Velleius Paterculus, Roman History, 2.84–85"
         }
       }
     },
@@ -432,7 +445,8 @@
       "responses": {
         "mid": {
           "reply": "Antony was brave in battle and foolish in all else. He chose Cleopatra over Rome and lost both.",
-          "favourChange": -5
+          "favourChange": -5,
+          "source": "Plutarch, Life of Antony, 66–68"
         }
       }
     },
@@ -451,7 +465,8 @@
       "responses": {
         "mid": {
           "reply": "A name opens doors. It does not win wars or rule an empire. That, I did myself.",
-          "favourChange": -5
+          "favourChange": -5,
+          "source": "Res Gestae Divi Augusti, 1; Suetonius, Life of Augustus, 10"
         }
       }
     },
@@ -470,7 +485,9 @@
       "responses": {
         "mid": {
           "reply": "Three legions, lost in the forests of Germania… Varus, give me back my legions! We will not speak of it again.",
-          "favourChange": -5
+          "favourChange": -5,
+          "source": "Suetonius, Life of Augustus, 23",
+          "quote": true
         }
       }
     },
@@ -489,7 +506,9 @@
       "responses": {
         "mid": {
           "reply": "My statues show the Augustus Rome needs to see. Remember who you are speaking to.",
-          "favourChange": -5
+          "favourChange": -5,
+          "source": "Suetonius, Life of Augustus, 79",
+          "note": "Suetonius describes his real looks. That his statues show an idealised, ever-young Augustus is how modern historians read them."
         }
       }
     },
@@ -508,7 +527,8 @@
       "responses": {
         "mid": {
           "reply": "Julia shamed our family and broke the very laws I made for Rome. A father's grief is not your concern.",
-          "favourChange": -5
+          "favourChange": -5,
+          "source": "Suetonius, Life of Augustus, 65; Cassius Dio, Roman History, 55.10"
         }
       }
     },
@@ -535,8 +555,9 @@
       ],
       "responses": {
         "mid": {
-          "reply": "I was nineteen when Caesar died. Older men thought me a boy to be used, so I raised an army of his veterans at my own expense and proved them wrong.",
-          "favourChange": 5
+          "reply": "I was eighteen when Caesar died. Older men thought me a boy to be used, so at nineteen I raised an army of his veterans at my own expense and proved them wrong.",
+          "favourChange": 5,
+          "source": "Res Gestae Divi Augusti, 1; Suetonius, Life of Augustus, 8"
         }
       }
     },
@@ -565,7 +586,8 @@
       "responses": {
         "mid": {
           "reply": "I rise early and receive visitors at dawn. My house on the Palatine is modest, and my meals simple: bread, cheese, a few figs.",
-          "favourChange": 5
+          "favourChange": 5,
+          "source": "Suetonius, Life of Augustus, 53, 72 and 76"
         }
       }
     },
@@ -587,7 +609,8 @@
       "responses": {
         "mid": {
           "reply": "No city so vast is without its poor quarters. But walk through my forum and then tell me Rome has not been reborn.",
-          "favourChange": -5
+          "favourChange": -5,
+          "source": "Suetonius, Life of Augustus, 29–30"
         }
       }
     },
@@ -608,7 +631,8 @@
       "responses": {
         "mid": {
           "reply": "The gods have tested my health many times. Yet here I stand, and many of my enemies do not.",
-          "favourChange": -5
+          "favourChange": -5,
+          "source": "Suetonius, Life of Augustus, 80–81"
         }
       }
     }
@@ -616,18 +640,15 @@
   "fallbacks": {
     "low": {
       "reply": "Speak plainly, or waste no more of the Princeps' time.",
-      "favourChange": -2,
-      "source": "Suetonius, Life of Augustus, 51"
+      "favourChange": -2
     },
     "mid": {
       "reply": "An interesting question. In Rome, every answer carries a consequence.",
-      "favourChange": 0,
-      "source": "Cassius Dio, Roman History, 53.11"
+      "favourChange": 0
     },
     "high": {
       "reply": "Even when your words stray from statecraft, I value your candour. What else weighs on your mind?",
-      "favourChange": 1,
-      "source": "Suetonius, Life of Augustus, 53"
+      "favourChange": 1
     }
   }
 }

@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 // Whether the Chapters and Chat log panels are open. They start open on larger screens and
 // closed on phones, and follow the screen size if it changes (e.g. rotating a tablet).
 
-const MOBILE_QUERY = '(max-width: 700px)'
+const MOBILE_QUERY = '(max-width: 900px)' // keep in step with the layout @media rules in App.css
 
 /**
  * Track the open state of the two side panels.

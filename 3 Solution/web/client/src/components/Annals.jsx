@@ -120,10 +120,13 @@ function Annals({ askedTopics, newEntryIds, onClose }) {
             <li>Augustus, <em>Res Gestae Divi Augusti</em> (his own account of his deeds)</li>
             <li>Suetonius, <em>The Life of Augustus</em></li>
             <li>Cassius Dio, <em>Roman History</em>, books 45–56</li>
+            <li>Plutarch, <em>The Life of Antony</em></li>
+            <li>Tacitus, <em>Annals</em>, book 1 (written a century later, and often hostile to him)</li>
           </ul>
           <p className="annals-note">
-            Augustus’ words in the game are written for this story. The facts on this page are
-            drawn from the sources above.
+            Augustus’ words in the game are written for this story. Each answer in the chat log
+            names the source it is based on. Only answers marked “Quoted” repeat words a source
+            says he really said, and where historians disagree, a note tells you so.
           </p>
         </section>
 

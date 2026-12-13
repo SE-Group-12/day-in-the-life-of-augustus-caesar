@@ -34,6 +34,7 @@ import {
   cleanChapterList,
   createNewChatId,
   DEFAULT_CHAT_ID,
+  isQuestion,
   readProgress,
   saveProgress,
   unlockedEntryIds,
@@ -52,10 +53,13 @@ import {
 import {
   activeChatKey,
   ANNALS_SEEN_KEY,
+  clearEverything,
   clearSavedGame,
   readCachedChat,
   readStored,
   removeCachedChat,
+  REWARDS_KEY,
+  saveReward,
   TUTORIAL_KEY,
   writeCachedChat,
   writeStored,
@@ -136,17 +140,45 @@ function App() {
   const chatHistoryRef = useRef(null)
 
   const [ending, setEnding] = useState(null)
+  // Ending rewards for the top bar: every ending ever reached, and the ones reached this visit
+  const [rewards, setRewards] = useState(() => {
+    const stored = readStored(REWARDS_KEY)
+    return Array.isArray(stored) ? stored : []
+  })
+  const [newRewards, setNewRewards] = useState([])
   const [endingScreenOpen, setEndingScreenOpen] = useState(false)
   const [endingRevealed, setEndingRevealed] = useState(false)
   const endingTimer = useRef(null)
   const endingPending = Boolean(ending) && !endingRevealed
 
+  // The chat log reads oldest to newest (R-CF-08), so keep it scrolled to the newest message:
+  // jump to the bottom when a message arrives, and stay there as the rest of the log appears,
+  // unless the player has scrolled up to reread something
   useEffect(() => {
-    if (!chatLogOpen || !chatHistoryRef.current) return
-    chatHistoryRef.current.scrollTop = 0
+    const list = chatHistoryRef.current
+    if (!chatLogOpen || !list) return undefined
+    let pinned = true
+    const toBottom = () => {
+      if (pinned) list.scrollTop = list.scrollHeight
+    }
+    const onScroll = () => {
+      pinned = list.scrollHeight - list.clientHeight - list.scrollTop < 40
+    }
+    toBottom()
+    // New text in the log, or the log itself getting shorter (e.g. the saved-chats list above it opening)
+    const observer = new MutationObserver(toBottom)
+    observer.observe(list, { childList: true, subtree: true, characterData: true })
+    const resizeObserver = new ResizeObserver(toBottom)
+    resizeObserver.observe(list)
+    list.addEventListener('scroll', onScroll)
+    return () => {
+      observer.disconnect()
+      resizeObserver.disconnect()
+      list.removeEventListener('scroll', onScroll)
+    }
   }, [messages.length, chatLogOpen])
 
-  const exchanges = messages.filter((message) => message.speaker === 'You').length
+  const exchanges = messages.filter(isQuestion).length
   const rankIndex = favourRanks.findLastIndex((rank) => favour >= rank.min)
   const currentRank = favourRanks[rankIndex]
   const nextRank = favourRanks[rankIndex + 1]
@@ -156,7 +188,7 @@ function App() {
   const playerMessages = messages.filter((message) => message.speaker === 'You')
   const askedTopicIds = new Set([
     ...(Array.isArray(chapterRecord?.askedTopics) ? chapterRecord.askedTopics : []),
-    ...playerMessages.map((message) => message.topicId).filter(Boolean),
+    ...playerMessages.filter(isQuestion).map((message) => message.topicId).filter(Boolean),
   ])
   const chapterQuestions = Math.max(Number(chapterRecord?.questions) || 0, exchanges)
 
@@ -211,7 +243,6 @@ function App() {
       else chatExchanges.push({ key: index, number: 0, answer: message })
     }
   })
-  chatExchanges.reverse()
 
   const turnSeed = `${chapter.id}:${chatId}:${chapterQuestions}`
   /**
@@ -255,6 +286,11 @@ function App() {
             setEnding(data.ending)
             setEndingRevealed(true)
             setPortrait(endingPortraits[data.ending.id] || neutralPortrait)
+            // The story had already ended (e.g. the page was reloaded): make sure its reward is shown
+            const endingId = data.ending.id
+            const firstTime = saveReward(endingId)
+            setRewards((current) => (current.includes(endingId) ? current : [...current, endingId]))
+            if (firstTime) setNewRewards((recent) => [...recent, endingId])
           }
           const unlocked = cleanChapterList(data.unlockedChapters)
           if (unlocked) {
@@ -448,7 +484,9 @@ function App() {
           revealEnding(data.ending)
           return
         }
-        throw new Error(data?.error || `Request failed with status ${status}`)
+        const error = new Error(data?.error || `Request failed with status ${status}`)
+        error.status = status
+        throw error
       }
 
       const nextMessages = Array.isArray(data.chat?.messages)
@@ -456,7 +494,13 @@ function App() {
         : [
             ...messages,
             { speaker: 'You', text },
-            { speaker: 'Augustus', text: data.speech, source: data.source || '' },
+            {
+              speaker: 'Augustus',
+              text: data.speech,
+              source: data.source || '',
+              quote: Boolean(data.quote),
+              note: data.note || '',
+            },
           ]
       const nextFavour =
         typeof data.favour === 'number'
@@ -537,7 +581,9 @@ function App() {
       const messageText =
         err?.name === 'AbortError'
           ? 'Request timed out: your message could not be completed in time.'
-          : 'Could not send your message due to a connection or server error.'
+          : err?.status === 429
+            ? 'Too many messages have been sent from this network. Please wait a minute, then try again.'
+            : 'Could not send your message due to a connection or server error.'
       // Retry sends to the chat on screen, so it's only offered when that's where the question was asked
       setErrorMessage(stillOpen ? messageText : `${messageText} (It was asked in another conversation.)`)
       setFailedMessage(stillOpen ? text : '')
@@ -558,6 +604,19 @@ function App() {
    * @param {object|null} [endingToShow=ending] Ending data to display.
    * @returns {void}
    */
+  /**
+   * Add an ending's reward to the top bar (once), and keep it for future visits.
+   *
+   * @param {string} endingId The ending reached.
+   * @returns {void}
+   */
+  function earnReward(endingId) {
+    if (!endingId) return
+    const firstTime = saveReward(endingId)
+    setRewards((current) => (current.includes(endingId) ? current : [...current, endingId]))
+    if (firstTime) setNewRewards((recent) => (recent.includes(endingId) ? recent : [...recent, endingId]))
+  }
+
   function revealEnding(endingToShow = ending) {
     if (!endingToShow) return
     clearTimeout(endingTimer.current)
@@ -566,6 +625,7 @@ function App() {
     setEndingScreenOpen(true)
     setSpeech(endingToShow.speech)
     playEnding(endingToShow.id)
+    earnReward(endingToShow.id)
     setPortrait(endingPortraits[endingToShow.id] || neutralPortrait)
   }
 
@@ -767,6 +827,37 @@ function App() {
    *
    * @returns {Promise<void>}
    */
+  /**
+   * End the visit (R-SEC-13): delete this player's chats and progress on the server and
+   * everything the game saved in this browser, then reload, so the next person to use a shared
+   * computer can't see what was asked and starts with the tutorial.
+   *
+   * @returns {Promise<void>}
+   */
+  async function endVisit() {
+    if (sending) return
+    const confirmed = window.confirm(
+      'End your visit? Your chats, progress and rewards will be deleted from this device, so the next visitor starts fresh. This cannot be undone.',
+    )
+    if (!confirmed) return
+
+    let serverCleared
+    try {
+      const { ok } = await resetProgress()
+      serverCleared = ok
+    } catch {
+      serverCleared = false
+    }
+    // This browser is cleared either way: that's what protects the next person at this computer
+    clearEverything()
+    if (!serverCleared) {
+      window.alert(
+        'Your chats were removed from this device, but the game server could not be reached to delete its copy. Please tell a member of staff.',
+      )
+    }
+    window.location.reload()
+  }
+
   async function restartChat() {
     if (sending) return
     if (!window.confirm('Restart the story? Your chats, favour and chapter progress will be reset.')) return
@@ -856,6 +947,8 @@ function App() {
   return (
     <div className="game-screen">
       <TopBar
+        rewards={rewards}
+        newRewards={newRewards}
         chaptersOpen={chaptersOpen}
         chatLogOpen={chatLogOpen}
         onToggleChapters={() => setChaptersOpen((open) => !open)}
@@ -874,6 +967,7 @@ function App() {
         newChatDisabled={Boolean(ending)}
         onRestart={restartChat}
         restartDisabled={sending}
+        onEndVisit={endVisit}
       />
 
       <div
@@ -900,7 +994,7 @@ function App() {
           <div className="story-heading">
             <div>
               <p className="eyebrow">
-                CHAPTER {chapter.numeral} <span>·</span> {chapter.title.toUpperCase()}
+                CHAPTER {chapter.numeral} <span aria-hidden="true">·</span> {chapter.title.toUpperCase()}
               </p>
               <h1>{chapter.tagline}</h1>
             </div>
@@ -1104,6 +1198,7 @@ function App() {
           chapter={chapter}
           favour={favour}
           rankName={currentRank.name}
+          firstTime={newRewards.includes(ending.id)}
           onLookBack={() => setEndingScreenOpen(false)}
           onRestart={restartChat}
         />

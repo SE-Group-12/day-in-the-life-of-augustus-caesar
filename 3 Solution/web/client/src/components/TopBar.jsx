@@ -1,9 +1,13 @@
-// The bar across the top of the screen: the game's name and its main buttons.
+import EndingRewards from './EndingRewards'
+
+// The bar across the top of the screen: the game's name, the ending rewards and the main buttons.
 
 /**
  * Render the top bar.
  *
  * @param {object} props
+ * @param {string[]} props.rewards Endings reached (their rewards are shown).
+ * @param {string[]} props.newRewards Endings reached during this visit.
  * @param {boolean} props.chaptersOpen Whether the Chapters panel is open (phones only).
  * @param {boolean} props.chatLogOpen Whether the Chat log panel is open (phones only).
  * @param {number} props.annalsUnlockedCount Annals entries discovered so far.
@@ -12,9 +16,12 @@
  * @param {boolean} props.soundOn Whether sound effects are on.
  * @param {boolean} props.newChatDisabled Whether New chat is unavailable (after an ending).
  * @param {boolean} props.restartDisabled Whether Restart is unavailable (while sending).
+ * @param {() => void} props.onEndVisit Clears everything for the next visitor (R-SEC-13).
  * @returns {import('react').JSX.Element}
  */
 function TopBar({
+  rewards,
+  newRewards,
   chaptersOpen,
   chatLogOpen,
   onToggleChapters,
@@ -30,13 +37,15 @@ function TopBar({
   newChatDisabled,
   onRestart,
   restartDisabled,
+  onEndVisit,
 }) {
   return (
     <header className="topbar">
       <a className="wordmark" href="#conversation" aria-label="Augustus, return to conversation">
         <span className="wordmark-mark" aria-hidden="true">A</span>
-        <span>ROMA <span className="wordmark-divider">/</span> AUGUSTUS</span>
+        <span>ROMA <span className="wordmark-divider" aria-hidden="true">/</span> AUGUSTUS</span>
       </a>
+      <EndingRewards earned={rewards} newlyEarned={newRewards} />
       <div className="mobile-panel-controls" aria-label="Conversation panels">
         <button
           type="button"
@@ -96,6 +105,16 @@ function TopBar({
         </button>
         <button type="button" className="panel-toggle" onClick={onRestart} disabled={restartDisabled}>
           <span aria-hidden="true">↺</span> Restart
+        </button>
+        {/* For shared computers: wipes this visitor's chats from the device and the server */}
+        <button
+          type="button"
+          className="panel-toggle danger-toggle"
+          onClick={onEndVisit}
+          disabled={restartDisabled}
+          title="Delete your chats, progress and rewards so the next visitor starts fresh"
+        >
+          <span aria-hidden="true">⏏</span> End visit
         </button>
       </div>
     </header>

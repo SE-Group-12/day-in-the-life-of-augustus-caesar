@@ -76,7 +76,7 @@ export async function readDialogueOrNull(chapterId) {
 // Every saved chat in a chapter (used to rebuild progress from saves made before the shared record)
 export async function readChapterChats(chapterId) {
   const chapterDir = getChapterDir(chapterId)
-  let names = []
+  let names
   try {
     names = (await fs.readdir(chapterDir)).filter((name) => name.endsWith('.json'))
   } catch (err) {

@@ -37,7 +37,8 @@ const corsOptions = {
   },
 
   methods: ['GET', 'POST', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type'],
+  // Authorization carries the staff page's password (see adminAuth.js)
+  allowedHeaders: ['Content-Type', 'Authorization'],
   credentials: false,
 };
 

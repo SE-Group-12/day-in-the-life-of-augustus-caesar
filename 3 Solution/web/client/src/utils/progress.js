@@ -6,6 +6,18 @@ import { PROGRESS_KEY, readCachedChat, readStored, writeStored } from './storage
 
 export const DEFAULT_CHAT_ID = 'chat_1'
 
+// Replies that don't answer a question (small talk, a refusal, or Augustus asking what the player
+// meant). They don't count towards a chapter's questions. Must match NOT_QUESTION_TOPICS on the server.
+export const NOT_QUESTION_TOPICS = new Set(['refusal', 'small-talk', 'clarify'])
+
+/**
+ * Whether a player's message was a question (it counts towards the chapter).
+ *
+ * @param {{speaker: string, topicId?: string}} message A chat message.
+ * @returns {boolean} True for the player's questions.
+ */
+export const isQuestion = (message) => message.speaker === 'You' && !NOT_QUESTION_TOPICS.has(message.topicId)
+
 /**
  * Create a unique identifier for a newly started conversation.
  *

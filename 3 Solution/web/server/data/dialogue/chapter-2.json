@@ -126,7 +126,8 @@
       "responses": {
         "mid": {
           "reply": "Alone, none of us could avenge Caesar. Together, as the Triumvirate, we held the strength of Rome's legions.",
-          "favourChange": 5
+          "favourChange": 5,
+          "source": "Suetonius, Life of Augustus, 13; Appian, Civil Wars, 4.2"
         }
       }
     },
@@ -145,7 +146,8 @@
       "responses": {
         "mid": {
           "reply": "He tried to take Sicily for himself, and his legions deserted to me. I let him live and keep his priesthood. Mercy costs little when you have already won.",
-          "favourChange": 5
+          "favourChange": 5,
+          "source": "Suetonius, Life of Augustus, 16; Res Gestae Divi Augusti, 10"
         }
       }
     },
@@ -164,7 +166,8 @@
       "responses": {
         "mid": {
           "reply": "His pirates starved Rome by blocking the grain ships. Agrippa crushed his fleet at Naulochus, and the bread flowed again.",
-          "favourChange": 5
+          "favourChange": 5,
+          "source": "Suetonius, Life of Augustus, 16; Res Gestae Divi Augusti, 25"
         }
       }
     },
@@ -192,7 +195,8 @@
       "responses": {
         "mid": {
           "reply": "He gave Roman lands to Cleopatra's children and wished to be buried in Alexandria. A Roman who forgets Rome cannot lead it.",
-          "favourChange": 5
+          "favourChange": 5,
+          "source": "Suetonius, Life of Augustus, 17; Plutarch, Life of Antony, 58"
         }
       }
     },
@@ -211,7 +215,8 @@
       "responses": {
         "mid": {
           "reply": "Antony and Cleopatra met us at sea. When her ships fled, he abandoned his own men to follow her. His fleet surrendered to me.",
-          "favourChange": 5
+          "favourChange": 5,
+          "source": "Plutarch, Life of Antony, 66–68"
         }
       }
     },
@@ -230,7 +235,8 @@
       "responses": {
         "mid": {
           "reply": "It is the oldest voice in Rome. I would rather have six hundred senators argue beside me than rule without them.",
-          "favourChange": 5
+          "favourChange": 5,
+          "source": "Suetonius, Life of Augustus, 35"
         }
       }
     },
@@ -249,7 +255,8 @@
       "responses": {
         "mid": {
           "reply": "Three days of celebration, for Illyricum, Actium and Egypt. All of Rome lined the streets.",
-          "favourChange": 5
+          "favourChange": 5,
+          "source": "Res Gestae Divi Augusti, 4; Suetonius, Life of Augustus, 22; Cassius Dio, Roman History, 51.21"
         }
       }
     },
@@ -270,7 +277,8 @@
       "responses": {
         "mid": {
           "reply": "It had swollen past a thousand men, some of them unworthy. I cut it back to six hundred and restored its dignity.",
-          "favourChange": 5
+          "favourChange": 5,
+          "source": "Suetonius, Life of Augustus, 35; Cassius Dio, Roman History, 54.14"
         }
       }
     },
@@ -287,7 +295,8 @@
       "responses": {
         "mid": {
           "reply": "The best of us. She married Antony to keep the peace between us, and he left her for Cleopatra. Still she raised his children as her own.",
-          "favourChange": 5
+          "favourChange": 5,
+          "source": "Plutarch, Life of Antony, 31, 54 and 87"
         }
       }
     },
@@ -306,7 +315,8 @@
       "responses": {
         "mid": {
           "reply": "My friend since boyhood and my right hand. He won my battles at sea and gave Rome baths, aqueducts and the Pantheon.",
-          "favourChange": 5
+          "favourChange": 5,
+          "source": "Velleius Paterculus, Roman History, 2.59; Cassius Dio, Roman History, 53.27"
         }
       }
     },
@@ -323,7 +333,9 @@
       "responses": {
         "mid": {
           "reply": "I defended Cicero for two days before Antony had his way. Do not lecture me on the price of peace.",
-          "favourChange": -5
+          "favourChange": -5,
+          "source": "Plutarch, Life of Cicero, 46; Suetonius, Life of Augustus, 27",
+          "note": "Plutarch says Octavian argued to save Cicero for two days. Suetonius says that, once he agreed to the killings, he was harsher than the others."
         }
       }
     },
@@ -342,7 +354,8 @@
       "responses": {
         "mid": {
           "reply": "The Senate denied me what I had earned at Mutina. I merely reminded them.",
-          "favourChange": -5
+          "favourChange": -5,
+          "source": "Suetonius, Life of Augustus, 26; Res Gestae Divi Augusti, 1"
         }
       }
     },
@@ -362,7 +375,9 @@
       "responses": {
         "mid": {
           "reply": "I lay sick with fever. Yet Brutus and Cassius are dead, and here I stand.",
-          "favourChange": -5
+          "favourChange": -5,
+          "source": "Suetonius, Life of Augustus, 13; Pliny the Elder, Natural History, 7.148",
+          "note": "His illness at Philippi is well recorded. Pliny says he hid in a marsh for three days; Augustus’ own version, as other writers report it, was that a dream had warned him to leave his camp."
         }
       }
     },
@@ -385,7 +400,8 @@
       "responses": {
         "mid": {
           "reply": "Too many, on every side. I did not begin these wars, but I am the one who ended them. Count that instead.",
-          "favourChange": -5
+          "favourChange": -5,
+          "source": "Res Gestae Divi Augusti, 3 and 34"
         }
       }
     },
@@ -405,7 +421,8 @@
       "responses": {
         "mid": {
           "reply": "He was Caesar's friend and my sister's husband, nothing more. A brother would not have raised legions against me.",
-          "favourChange": -5
+          "favourChange": -5,
+          "source": "Plutarch, Life of Antony, 31"
         }
       }
     },
@@ -422,7 +439,10 @@
       "responses": {
         "mid": {
           "reply": "Too many Caesars is not good. Rome needed one heir to Caesar, not two.",
-          "favourChange": -5
+          "favourChange": -5,
+          "source": "Plutarch, Life of Antony, 81–82; Suetonius, Life of Augustus, 17",
+          "quote": true,
+          "note": "Plutarch says these words came from Augustus’ adviser Arius, who changed a line of Homer."
         }
       }
     },
@@ -443,8 +463,10 @@
       ],
       "responses": {
         "mid": {
-          "reply": "I wanted her alive, to walk in my triumph. She chose the serpent instead.",
-          "favourChange": -5
+          "reply": "I wanted her alive, to walk in my triumph. She chose death instead. They say it was a serpent’s bite.",
+          "favourChange": -5,
+          "source": "Plutarch, Life of Antony, 84–86; Suetonius, Life of Augustus, 17",
+          "note": "Plutarch himself says nobody knows the truth of how Cleopatra died. The snake is the best-known story, not a proven fact."
         }
       }
     },
@@ -466,7 +488,8 @@
       "responses": {
         "mid": {
           "reply": "Some senators had reason to hate me. A wise man trusts his friends and still wears a breastplate.",
-          "favourChange": -5
+          "favourChange": -5,
+          "source": "Suetonius, Life of Augustus, 35"
         }
       }
     },
@@ -486,7 +509,8 @@
       "responses": {
         "mid": {
           "reply": "Egypt feeds Rome. Better in my hands than in some ambitious senator's.",
-          "favourChange": -5
+          "favourChange": -5,
+          "source": "Tacitus, Annals, 2.59; Cassius Dio, Roman History, 51.17"
         }
       }
     },
@@ -506,7 +530,9 @@
       "responses": {
         "mid": {
           "reply": "The Senate debates, votes and governs its provinces. That I am usually right is not my fault.",
-          "favourChange": -5
+          "favourChange": -5,
+          "source": "Cassius Dio, Roman History, 53.12; Res Gestae Divi Augusti, 34",
+          "note": "How much real power the Senate kept under Augustus is still argued over by historians."
         }
       }
     }
@@ -514,18 +540,15 @@
   "fallbacks": {
     "low": {
       "reply": "Speak plainly, or waste no more of the Princeps' time.",
-      "favourChange": -2,
-      "source": "Suetonius, Life of Augustus, 51"
+      "favourChange": -2
     },
     "mid": {
       "reply": "An interesting question. In Rome, every answer carries a consequence.",
-      "favourChange": 0,
-      "source": "Cassius Dio, Roman History, 53.11"
+      "favourChange": 0
     },
     "high": {
       "reply": "Even when your words stray from statecraft, I value your candour. What else weighs on your mind?",
-      "favourChange": 1,
-      "source": "Suetonius, Life of Augustus, 53"
+      "favourChange": 1
     }
   }
 }

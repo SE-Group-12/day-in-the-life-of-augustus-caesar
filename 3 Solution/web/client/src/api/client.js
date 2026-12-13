@@ -12,14 +12,18 @@ export const INITIAL_LOAD_TIMEOUT_MS = 2500
  * Send a request to the server and read its JSON reply.
  *
  * @param {string} path Path under the server, e.g. "/api/progress".
- * @param {{method?: string, body?: object, signal?: AbortSignal}} [options] Request options.
+ * @param {{method?: string, body?: object, signal?: AbortSignal, password?: string}} [options]
+ *   Request options. password is the staff password, for the staff page's requests.
  * @returns {Promise<{ok: boolean, status: number, data: *}>} The server's reply.
  */
-async function request(path, { method = 'GET', body, signal } = {}) {
+async function request(path, { method = 'GET', body, signal, password } = {}) {
+  const headers = {}
+  if (body) headers['Content-Type'] = 'application/json'
+  if (password) headers.Authorization = `Bearer ${password}`
   const res = await fetch(`${API_BASE}${path}`, {
     method,
     signal,
-    headers: body ? { 'Content-Type': 'application/json' } : undefined,
+    headers,
     body: body ? JSON.stringify(body) : undefined,
   })
   const data = await res.json().catch(() => null)
@@ -51,3 +55,23 @@ export const deleteAllChats = (chapterId) => request(`/api/chats/${chapterId}`, 
 /** Ask Augustus a question. */
 export const sendMessage = ({ chapterId, chatId, message }, signal) =>
   request('/api/chat', { method: 'POST', body: { chapterId, chatId, message }, signal })
+
+// ---------- Staff page (R-SEC-10): every request carries the staff password ----------
+
+/** Check a staff password. */
+export const adminCheck = (password) => request('/api/admin/check', { password })
+
+/** Every saved conversation, in every chapter. */
+export const adminListChats = (password) => request('/api/admin/chats', { password })
+
+/** One saved conversation. */
+export const adminGetChat = (password, chapterId, chatId) =>
+  request(`/api/admin/chats/${chapterId}/${chatId}`, { password })
+
+/** Delete a whole conversation. */
+export const adminDeleteChat = (password, chapterId, chatId) =>
+  request(`/api/admin/chats/${chapterId}/${chatId}`, { method: 'DELETE', password })
+
+/** Delete one of the player's messages (by its position) and Augustus' answer to it. */
+export const adminDeleteMessage = (password, chapterId, chatId, index) =>
+  request(`/api/admin/chats/${chapterId}/${chatId}/messages/${index}`, { method: 'DELETE', password })

@@ -6,6 +6,8 @@ export const PROGRESS_KEY = 'augustus_progress'
 export const TUTORIAL_KEY = 'augustus_tutorial_seen'
 // Annals entries the player has already seen, so newly unlocked ones can be marked "New"
 export const ANNALS_SEEN_KEY = 'augustus_annals_seen'
+// The endings reached (see data/rewards.js). Kept by Restart, so rewards can be collected.
+export const REWARDS_KEY = 'augustus_rewards'
 // Prevent local data from being recreated after the user clears browser data.
 // This restriction lasts until the current browser tab's session ends.
 export const LOCAL_PERSISTENCE_DISABLED_KEY = 'augustus_local_persistence_disabled'
@@ -100,8 +102,41 @@ export function removeCachedChat(chapterId, chatId) {
 }
 
 /**
+ * Remove everything this game has stored in the browser: chats, progress, rewards, and the
+ * tutorial and sound settings (used by End visit, so the next person on a shared computer
+ * starts completely fresh).
+ *
+ * @returns {void}
+ */
+export function clearEverything() {
+  for (const storage of [localStorage, sessionStorage]) {
+    try {
+      Object.keys(storage)
+        .filter((key) => key.startsWith('augustus_'))
+        .forEach((key) => storage.removeItem(key))
+    } catch {
+      // Ignore storage errors
+    }
+  }
+}
+
+/**
+ * Remember that an ending's reward has been earned.
+ *
+ * @param {string} endingId The ending reached.
+ * @returns {boolean} True the first time it is earned.
+ */
+export function saveReward(endingId) {
+  const stored = readStored(REWARDS_KEY)
+  const earned = Array.isArray(stored) ? stored : []
+  if (earned.includes(endingId)) return false
+  writeStored(REWARDS_KEY, [...earned, endingId])
+  return true
+}
+
+/**
  * Remove every saved chat, progress and seen-Annals record (used by Restart).
- * The tutorial and sound settings are kept.
+ * The tutorial and sound settings, and the ending rewards, are kept.
  *
  * @returns {void}
  */

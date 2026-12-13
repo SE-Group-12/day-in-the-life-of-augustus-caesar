@@ -1,7 +1,9 @@
 import guardSpear from '../assets/guard-spear.png'
 import guardSword from '../assets/guard-sword.png'
 import { endingPortraits, neutralPortrait } from '../data/portraits'
+import { endingRewards } from '../data/rewards'
 import { playVoiceBlip } from '../utils/sfx'
+import RewardIcon from './RewardIcon'
 import RomanCoin from './RomanCoin'
 import TypewriterText from './TypewriterText'
 
@@ -16,9 +18,11 @@ import TypewriterText from './TypewriterText'
  * @param {object} props.chapter The chapter it happened in (for the background).
  * @param {number} props.favour Final favour.
  * @param {string} props.rankName Final rank.
+ * @param {boolean} props.firstTime Whether this ending was reached for the first time (its reward is new).
  * @returns {import('react').JSX.Element}
  */
-function EndingScreen({ ending, chapter, favour, rankName, onLookBack, onRestart }) {
+function EndingScreen({ ending, chapter, favour, rankName, firstTime, onLookBack, onRestart }) {
+  const reward = endingRewards[ending.id]
   return (
     <div
       className={`ending-screen is-${ending.id}`}
@@ -63,10 +67,21 @@ function EndingScreen({ ending, chapter, favour, rankName, onLookBack, onRestart
             className="ending-speech"
             text={ending.speech}
             onLetter={playVoiceBlip}
+            // The closing speech isn't a reply, so it can take its time (but not too long)
+            maxDuration={7000}
           />
           <p className="ending-standing">
             You leave Augustus with {favour}% favour, as a {rankName}.
           </p>
+          {reward && (
+            <p className="ending-reward-note">
+              <RewardIcon endingId={ending.id} size={30} />
+              <span>
+                {firstTime ? 'Reward earned' : 'Reward'}: <strong>{reward.name}</strong>
+                {firstTime ? ', added to the top bar. Try for another ending to collect them all.' : ''}
+              </span>
+            </p>
+          )}
           <div className="ending-actions">
             <button
               type="button"
