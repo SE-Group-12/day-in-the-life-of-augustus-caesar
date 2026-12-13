@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import RomanCoin from './RomanCoin'
-import annalsEntries from './annalsEntries'
+import annalsEntries from '../data/annalsEntries'
 
 // The Annals: what the player has learned about Augustus, organised with headings,
 // paragraphs and bullet points (R-UI-06). Entries start locked and fill in as the player asks

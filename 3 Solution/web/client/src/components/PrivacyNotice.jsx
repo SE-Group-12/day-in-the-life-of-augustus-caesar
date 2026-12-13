@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import RomanCoin from '../RomanCoin'
+import RomanCoin from './RomanCoin'
 
 /**
  * Display the application's privacy notice in a modal dialog.

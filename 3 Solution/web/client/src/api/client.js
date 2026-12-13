@@ -1,0 +1,53 @@
+// Every request the page makes to the game's server, in one place.
+// Each function returns { ok, status, data }: `ok` is false when the server answered with an
+// error (data then holds its message). Network failures and timeouts throw, as fetch does.
+
+export const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:3001'
+
+// How long to wait for the server (ms)
+export const REQUEST_TIMEOUT_MS = 4500
+export const INITIAL_LOAD_TIMEOUT_MS = 2500
+
+/**
+ * Send a request to the server and read its JSON reply.
+ *
+ * @param {string} path Path under the server, e.g. "/api/progress".
+ * @param {{method?: string, body?: object, signal?: AbortSignal}} [options] Request options.
+ * @returns {Promise<{ok: boolean, status: number, data: *}>} The server's reply.
+ */
+async function request(path, { method = 'GET', body, signal } = {}) {
+  const res = await fetch(`${API_BASE}${path}`, {
+    method,
+    signal,
+    headers: body ? { 'Content-Type': 'application/json' } : undefined,
+    body: body ? JSON.stringify(body) : undefined,
+  })
+  const data = await res.json().catch(() => null)
+  return { ok: res.ok, status: res.status, data }
+}
+
+/** The player's favour, open chapters, progress and ending. */
+export const getProgress = (signal) => request('/api/progress', { signal })
+
+/** Restart the story: deletes every chat and all progress. */
+export const resetProgress = () => request('/api/progress', { method: 'DELETE' })
+
+/** A chapter's opening line and suggested questions. */
+export const getSuggestions = (chapterId, signal) =>
+  request(`/api/dialogue/${chapterId}/suggestions`, { signal })
+
+/** The saved chats in a chapter. */
+export const listChats = (chapterId, signal) => request(`/api/chats/${chapterId}`, { signal })
+
+/** One saved chat. */
+export const getChat = (chapterId, chatId, signal) => request(`/api/chats/${chapterId}/${chatId}`, { signal })
+
+/** Delete one saved chat (progress is kept). */
+export const deleteChat = (chapterId, chatId) => request(`/api/chats/${chapterId}/${chatId}`, { method: 'DELETE' })
+
+/** Delete every saved chat in a chapter (progress is kept). */
+export const deleteAllChats = (chapterId) => request(`/api/chats/${chapterId}`, { method: 'DELETE' })
+
+/** Ask Augustus a question. */
+export const sendMessage = ({ chapterId, chatId, message }, signal) =>
+  request('/api/chat', { method: 'POST', body: { chapterId, chatId, message }, signal })

@@ -1,5 +1,5 @@
 import { useId } from 'react'
-import augustusPortrait from './assets/augustus-portrait.png'
+import augustusPortrait from '../assets/augustus-portrait.png'
 
 // A coin of Augustus, drawn in SVG (R-UI-13). It's modelled on the silver denarius struck at
 // Lugdunum (Lyon) in the last years of his reign: his laurelled head, with the legend
