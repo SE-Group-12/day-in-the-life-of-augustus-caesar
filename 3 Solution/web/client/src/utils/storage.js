@@ -8,9 +8,40 @@ export const TUTORIAL_KEY = 'augustus_tutorial_seen'
 export const ANNALS_SEEN_KEY = 'augustus_annals_seen'
 // The endings reached (see data/rewards.js). Kept by Restart, so rewards can be collected.
 export const REWARDS_KEY = 'augustus_rewards'
+// true once the player has switched off the 1 and 2 keys for suggested questions
+export const SHORTCUTS_OFF_KEY = 'augustus_shortcuts_off'
 // Prevent local data from being recreated after the user clears browser data.
 // This restriction lasts until the current browser tab's session ends.
 export const LOCAL_PERSISTENCE_DISABLED_KEY = 'augustus_local_persistence_disabled'
+// This browser's visitor id: the server keeps each browser's story apart by it (R-SEC-09).
+// Kept by Restart; removed by Clear my data, so the next person gets a new, empty story.
+export const VISITOR_KEY = 'augustus_visitor'
+
+// Used if the browser won't let the page save anything (storage full or blocked), so the story
+// still works until the tab is closed
+let memoryVisitorId = ''
+
+/**
+ * This browser's visitor id, made up the first time it's needed. It is random, says nothing
+ * about the person, and is only used to tell browsers' stories apart.
+ *
+ * @returns {string} 32 random hexadecimal characters.
+ */
+export function getVisitorId() {
+  try {
+    const saved = localStorage.getItem(VISITOR_KEY)
+    if (saved && /^[a-f0-9]{32}$/.test(saved)) return saved
+  } catch {
+    // Storage unavailable: fall back to memory below
+  }
+  if (!memoryVisitorId) memoryVisitorId = crypto.randomUUID().replaceAll('-', '')
+  try {
+    localStorage.setItem(VISITOR_KEY, memoryVisitorId)
+  } catch {
+    // Storage full or blocked: the id lasts until the tab is closed
+  }
+  return memoryVisitorId
+}
 
 /**
  * Generate the browser-storage key for a chapter's active chat.
@@ -103,7 +134,7 @@ export function removeCachedChat(chapterId, chatId) {
 
 /**
  * Remove everything this game has stored in the browser: chats, progress, rewards, and the
- * tutorial and sound settings (used by End visit, so the next person on a shared computer
+ * tutorial and sound settings (used by Clear my data, so the next person on a shared computer
  * starts completely fresh).
  *
  * @returns {void}

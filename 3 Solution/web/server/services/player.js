@@ -3,15 +3,16 @@ import {
   CHAPTER_IDS,
   CHAPTER_LENGTH,
   CHAPTER_REQUIREMENTS,
-  PLAYER_DIR,
-  PLAYER_PATH,
   STARTING_FAVOUR,
 } from '../config.js'
 import { readChapterChats, readDialogueOrNull, readJsonFile, writeJSONFileSecure } from '../utils/files.js'
+import { playerDir } from '../utils/visitor.js'
 import { getAskedTopicIds, NOT_QUESTION_TOPICS } from './matching.js'
 
-// The player's progress through the story (see PLAYER_PATH in config.js): loading and saving it,
-// and working out which chapters are open.
+// The player's progress through the story (see VISITORS_DIR in config.js): loading and saving it,
+// and working out which chapters are open. "The player" is the visitor making the request.
+
+const playerPath = () => path.join(playerDir(), 'player.json')
 
 // How many questions were asked in a saved chat (small talk, refusals and clarifications don't count)
 export const countQuestions = (chat) =>
@@ -36,7 +37,7 @@ export function describeChapterProgress(player) {
 // record was shared by every chat), it's rebuilt from the saved chats so nothing is lost.
 export async function loadPlayer() {
   try {
-    return await readJsonFile(PLAYER_PATH)
+    return await readJsonFile(playerPath())
   } catch (err) {
     if (err.code !== 'ENOENT') throw err
   }
@@ -44,7 +45,7 @@ export async function loadPlayer() {
   // Older saves kept one player file per chat; the default chat's is the one the page used
   let legacy = null
   try {
-    legacy = await readJsonFile(path.join(PLAYER_DIR, 'chat_1.json'))
+    legacy = await readJsonFile(path.join(playerDir(), 'chat_1.json'))
   } catch (err) {
     if (err.code !== 'ENOENT') throw err
   }
@@ -70,7 +71,7 @@ export async function loadPlayer() {
 }
 
 export async function savePlayer(player) {
-  await writeJSONFileSecure(PLAYER_PATH, player)
+  await writeJSONFileSecure(playerPath(), player)
 }
 
 // The most favour the player could still reach: their favour now, plus the best favour gain from

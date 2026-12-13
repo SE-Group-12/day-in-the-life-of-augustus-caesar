@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import guardSpear from '../assets/guard-spear.png'
 import guardSword from '../assets/guard-sword.png'
 import { endingPortraits, neutralPortrait } from '../data/portraits'
@@ -23,6 +24,11 @@ import TypewriterText from './TypewriterText'
  */
 function EndingScreen({ ending, chapter, favour, rankName, firstTime, onLookBack, onRestart }) {
   const reward = endingRewards[ending.id]
+  const titleRef = useRef(null)
+  // Keyboard and screen reader users start on the ending, not somewhere behind it
+  useEffect(() => {
+    titleRef.current?.focus({ preventScroll: true })
+  }, [])
   return (
     <div
       className={`ending-screen is-${ending.id}`}
@@ -58,7 +64,7 @@ function EndingScreen({ ending, chapter, favour, rankName, firstTime, onLookBack
 
         <div className="ending-text">
           <p className="ending-eyebrow">THE END</p>
-          <h2 id="ending-title" className="ending-title">
+          <h2 id="ending-title" className="ending-title" ref={titleRef} tabIndex={-1}>
             {ending.title}
           </h2>
           <span className="chapter-transition-rule" aria-hidden="true" />

@@ -16,7 +16,7 @@ const steps = [
   {
     target: 'reply',
     title: 'Ask Augustus a question',
-    body: 'Click one of the suggested questions, or type your own and press Send. Questions you have already asked are marked “✓ Asked”.',
+    body: 'Click one of the suggested questions (or press 1 or 2 on your keyboard), or type your own and press Send. Questions you have already asked are marked “✓ Asked”.',
   },
   {
     target: 'favour',

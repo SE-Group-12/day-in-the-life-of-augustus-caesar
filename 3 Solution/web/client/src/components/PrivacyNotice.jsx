@@ -96,25 +96,38 @@ function PrivacyNotice({ onClose }) {
           </section>
 
           <section className="privacy-section privacy-important">
-            <h3>03. Shared application data</h3>
+            <h3>03. Your conversations are your own</h3>
             <p>
               This version does not use visitor accounts.
-              Conversation histories and story progression
-              are shared across visitors. Visitors may be able
-              to view or delete conversations created by other
-              visitors. Restarting the story resets shared
-              progress and deletes saved conversations.
+              Instead, this browser is given a random
+              identifier that says nothing about you. The
+              server uses it to keep your conversations and
+              progress separate, so other visitors cannot
+              see, change or delete them. Anyone using this
+              browser on this device can, though, so use
+              Clear my data when you have finished on a
+              shared computer. Authorised staff can view and
+              delete saved conversations to remove
+              inappropriate or personal content.
             </p>
           </section>
 
           <section className="privacy-section">
             <h3>04. Deletion</h3>
             <p>
-              Visitors can delete individual conversations
-              or restart the story. These operations affect
-              the shared application data. Restarting the
-              story removes all saved conversations and
-              resets story progression.
+              You can delete individual conversations or
+              restart the story. These only affect your own
+              conversations and progress. Restarting the
+              story removes all your saved conversations and
+              resets your progress, but keeps your ending
+              rewards.
+            </p>
+            <p>
+              On a shared computer, use <strong>Clear my data</strong> at
+              the bottom of the chat log when you have finished. It
+              deletes your conversations and progress from the server
+              and removes everything the game saved in this browser,
+              including ending rewards and settings.
             </p>
           </section>
 
@@ -125,7 +138,10 @@ function PrivacyNotice({ onClose }) {
               until they are deleted or automatically removed
               when the conversation limit is exceeded.
               The current server configuration retains up
-              to 50 saved conversations per chapter.
+              to 50 saved conversations per chapter. If you
+              do not come back for 30 days, your
+              conversations and progress are deleted from
+              the server automatically.
             </p>
           </section>
 

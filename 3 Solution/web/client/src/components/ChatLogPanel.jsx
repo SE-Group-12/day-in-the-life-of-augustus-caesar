@@ -1,4 +1,4 @@
-// The right-hand panel: saved chats in this chapter, and the conversation so far (newest first).
+// The right-hand panel: saved chats in this chapter, and the conversation so far (oldest first).
 
 /**
  * Render the chat log panel.
@@ -12,6 +12,7 @@
  * @param {boolean} props.newChatDisabled Whether New chat is unavailable (after an ending).
  * @param {object[]} props.chatExchanges Questions and answers to show, oldest first (R-CF-08).
  * @param {import('react').RefObject} props.historyRef Ref for the scrolling conversation list.
+ * @param {() => void} props.onClearData Deletes everything this visitor left, for shared computers.
  * @returns {import('react').JSX.Element}
  */
 function ChatLogPanel({
@@ -30,6 +31,7 @@ function ChatLogPanel({
   chatExchanges,
   historyRef,
   onOpenPrivacy,
+  onClearData,
 }) {
   return (
     <aside
@@ -124,7 +126,9 @@ function ChatLogPanel({
             )}
           </div>
 
-          <ol className="chat-history" ref={historyRef}>
+          {/* Focusable so keyboard users can scroll back through the conversation (R-ACC-05) */}
+          <ol className="chat-history" ref={historyRef} tabIndex={0} aria-label="Conversation so far">
+
             {chatExchanges.map((exchange, index) => {
               const isLatest = index === chatExchanges.length - 1
               return (
@@ -192,13 +196,26 @@ function ChatLogPanel({
           <div className="panel-footnote">
             <p>Every word is remembered.</p>
             {' '}
-            <button
-              type="button"
-              className="panel-toggle"
-              onClick={onOpenPrivacy}
-            >
-              Privacy notice
-            </button>
+            <div className="panel-footnote-actions">
+              <button
+                type="button"
+                className="panel-toggle"
+                onClick={onOpenPrivacy}
+              >
+                Privacy notice
+              </button>
+              {/* For shared computers: wipes everything this visitor left, on the device and the
+                  server, so the next person starts fresh (R-SEC-13, R-SEC-14). Restart in the top
+                  bar is for playing again and keeps ending rewards. */}
+              <button
+                type="button"
+                className="panel-toggle danger-toggle"
+                onClick={onClearData}
+                disabled={sending}
+              >
+                Clear my data
+              </button>
+            </div>
           </div>
         </>
       )}

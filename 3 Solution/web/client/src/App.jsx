@@ -60,6 +60,7 @@ import {
   removeCachedChat,
   REWARDS_KEY,
   saveReward,
+  SHORTCUTS_OFF_KEY,
   TUTORIAL_KEY,
   writeCachedChat,
   writeStored,
@@ -130,6 +131,25 @@ function App() {
   // Only one question can be waiting for Augustus at a time (turn-based), but the player can still
   // switch chats or chapters while it waits (R-UI-10). sendingFrom is the chat that question is in.
   const [sending, setSending] = useState(false)
+  // The server turned down what was typed: the message box is marked invalid until it changes
+  const [inputError, setInputError] = useState(false)
+  // What screen readers are told when something happens, e.g. Augustus' reply (R-ACC-04)
+  const [announcement, setAnnouncement] = useState('')
+  // The 1 and 2 keys for suggested questions, which the player can switch off
+  const [shortcutsOn, setShortcutsOn] = useState(() => readStored(SHORTCUTS_OFF_KEY) !== true)
+  const announceTimer = useRef(null)
+  /**
+   * Have screen readers read a message once. The text is cleared first and set a moment later, so
+   * the same words (e.g. a repeated reply) are still read again.
+   *
+   * @param {string} text What to read out.
+   * @returns {void}
+   */
+  function announce(text) {
+    clearTimeout(announceTimer.current)
+    setAnnouncement('')
+    announceTimer.current = setTimeout(() => setAnnouncement(text), 100)
+  }
   const [sendingFrom, setSendingFrom] = useState(null)
   const sendingHere = sending && sendingFrom?.chapterId === chapter.id && sendingFrom?.chatId === chatId
   // The chat on screen right now, readable from inside a request that finishes later
@@ -262,6 +282,24 @@ function App() {
   }
   const shownReplies = [nextQuestion('raise'), nextQuestion('lower')].filter(Boolean)
   if (hashString(turnSeed) % 2 === 1) shownReplies.reverse()
+
+  // Keyboard shortcut: press 1 or 2 to ask the matching suggested question. It presses the button
+  // on screen, so it follows the same rules (nothing while sending, or when the button is hidden).
+  // Ignored while typing in a text box, or while a pop-up covers the game.
+  useEffect(() => {
+    function handleShortcut(event) {
+      if (!['1', '2'].includes(event.key) || event.ctrlKey || event.altKey || event.metaKey) return
+      if (!document.querySelector('.suggested-replies[data-shortcuts="on"]')) return
+      if (event.target.closest?.('input, textarea, select, [contenteditable="true"]')) return
+      if (document.querySelector('dialog[open], .tutorial-layer, .ending-screen, [inert] .suggested-replies')) return
+      const button = document.querySelectorAll('.suggested-replies button')[Number(event.key) - 1]
+      if (!button || button.disabled) return
+      event.preventDefault()
+      button.click()
+    }
+    document.addEventListener('keydown', handleShortcut)
+    return () => document.removeEventListener('keydown', handleShortcut)
+  }, [])
 
     useEffect(() => {
       let ignore = false
@@ -468,6 +506,8 @@ function App() {
     setSendingFrom({ chapterId: sentChapterId, chatId: sentChatId })
     setErrorMessage('')
     setFailedMessage('')
+    setInputError(false)
+    announce('Question sent. Waiting for Augustus to reply.')
 
     const controller = new AbortController()
     const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS)
@@ -522,6 +562,10 @@ function App() {
         setMessages(nextMessages)
         setSpeech(data.speech)
         setFavourChange(delta === 0 ? null : delta)
+        announce(
+          `Augustus says: ${data.speech}` +
+            (delta === 0 ? '' : ` Favour ${delta > 0 ? 'up' : 'down'} ${Math.abs(delta)}%, now ${nextFavour}%.`),
+        )
         if (delta > 0) {
           setPortrait(pickPortrait(pleasedPortraits, portrait))
           playFavourUp()
@@ -578,15 +622,21 @@ function App() {
       }
     } catch (err) {
       const stillOpen = isStillOpen()
+      // The server turned the message itself down (e.g. too long): say why, and mark the box (R-ACC-20)
+      const rejected = err?.status === 400
       const messageText =
         err?.name === 'AbortError'
           ? 'Request timed out: your message could not be completed in time.'
           : err?.status === 429
             ? 'Too many messages have been sent from this network. Please wait a minute, then try again.'
-            : 'Could not send your message due to a connection or server error.'
-      // Retry sends to the chat on screen, so it's only offered when that's where the question was asked
+            : rejected
+              ? `Your message was not accepted: ${err.message} Please change it and send again.`
+              : 'Could not send your message due to a connection or server error.'
+      // Retry sends to the chat on screen, so it's only offered when that's where the question was asked.
+      // A rejected message would just be rejected again, so it gets no Retry.
       setErrorMessage(stillOpen ? messageText : `${messageText} (It was asked in another conversation.)`)
-      setFailedMessage(stillOpen ? text : '')
+      setFailedMessage(stillOpen && !rejected ? text : '')
+      setInputError(stillOpen && rejected)
       if (stillOpen) {
         setFavourChange(null)
         setPortrait(neutralPortrait)
@@ -828,16 +878,21 @@ function App() {
    * @returns {Promise<void>}
    */
   /**
-   * End the visit (R-SEC-13): delete this player's chats and progress on the server and
+   * Clear my data (R-SEC-13, R-SEC-14): delete this player's chats and progress on the server and
    * everything the game saved in this browser, then reload, so the next person to use a shared
    * computer can't see what was asked and starts with the tutorial.
+   * Unlike Restart, this also removes ending rewards and settings.
    *
    * @returns {Promise<void>}
    */
-  async function endVisit() {
+  async function clearMyData() {
     if (sending) return
     const confirmed = window.confirm(
-      'End your visit? Your chats, progress and rewards will be deleted from this device, so the next visitor starts fresh. This cannot be undone.',
+      'Clear all your data?\n\n' +
+        'Use this when you have finished on a shared computer, such as at school. Your chats, ' +
+        'progress, ending rewards and settings will be deleted, so the next person starts fresh.\n\n' +
+        'To just play again and keep your rewards, use Restart instead.\n\n' +
+        'This cannot be undone.',
     )
     if (!confirmed) return
 
@@ -860,7 +915,13 @@ function App() {
 
   async function restartChat() {
     if (sending) return
-    if (!window.confirm('Restart the story? Your chats, favour and chapter progress will be reset.')) return
+    if (
+      !window.confirm(
+        'Restart the story? Your chats, favour and chapter progress will be reset. ' +
+          'Your ending rewards are kept.',
+      )
+    )
+      return
 
     try {
       const { ok, status } = await resetProgress()
@@ -946,6 +1007,9 @@ function App() {
 
   return (
     <div className="game-screen">
+      {/* While the ending covers the page, everything behind it is inert: Tab and screen readers
+          stay on the ending instead of reaching hidden buttons (R-ACC-07, R-ACC-08) */}
+      <div className="game-backdrop" inert={Boolean(ending && endingScreenOpen)}>
       <TopBar
         rewards={rewards}
         newRewards={newRewards}
@@ -967,7 +1031,6 @@ function App() {
         newChatDisabled={Boolean(ending)}
         onRestart={restartChat}
         restartDisabled={sending}
-        onEndVisit={endVisit}
       />
 
       <div
@@ -1016,7 +1079,9 @@ function App() {
             />
           </div>
 
-          <section className="speech-card" aria-live="polite">
+          {/* Not a live region itself: the letter-by-letter typing confuses screen readers, so the
+              reply is read out once by the announcer at the end of the page instead */}
+          <section className="speech-card" aria-label="Augustus' latest words">
             <div className="speaker-seal" aria-hidden="true">A</div>
             <div className="speech-body">
               <div className="speech-header">
@@ -1070,7 +1135,7 @@ function App() {
             >
               {errorMessage && (
                 <div className="error-banner" role="alert">
-                  <span>{errorMessage}</span>
+                  <span id="reply-error">{errorMessage}</span>
                   <div className="error-actions">
                     {failedMessage && (
                       <button
@@ -1134,9 +1199,28 @@ function App() {
                 <p className="eyebrow">WHAT WILL YOU SAY?</p>
                 {/* A short reminder of how to play, always on screen (R-UI-05) */}
                 <p className="reply-hint" id="reply-hint">
-                  Pick a question or type your own. Each answer can raise or lower his favour.
+                  Pick a question{shortcutsOn ? ' (or press 1 or 2)' : ''} or type your own. Each
+                  answer can raise or lower his favour.
                   Do not include personal or sensitive information. Conversations are saved.
+                  {shortcutsOn && (
+                    <span className="sr-only">
+                      {' '}Screen reader users: the 1 and 2 keys work in focus mode (NVDA+Space or
+                      VoiceOver keys off), or Tab to a question and press Enter.
+                    </span>
+                  )}
                 </p>
+                {/* Single-key shortcuts can be switched off (WCAG 2.1.4), e.g. for speech input */}
+                <button
+                  type="button"
+                  className="shortcut-toggle"
+                  aria-pressed={shortcutsOn}
+                  onClick={() => {
+                    setShortcutsOn(!shortcutsOn)
+                    writeStored(SHORTCUTS_OFF_KEY, shortcutsOn)
+                  }}
+                >
+                  1/2 keys: {shortcutsOn ? 'on' : 'off'}
+                </button>
               </div>
               <form className="custom-reply" onSubmit={sendCustomReply}>
                 <label className="sr-only" htmlFor="custom-reply-input">Ask Augustus anything</label>
@@ -1145,15 +1229,20 @@ function App() {
                   type="text"
                   maxLength={2000}
                   placeholder="Ask Augustus anything…"
-                  aria-describedby="reply-hint"
+                  // A rejected message is marked invalid, with the reason read out alongside it (R-ACC-20)
+                  aria-invalid={inputError || undefined}
+                  aria-describedby={inputError && errorMessage ? 'reply-error reply-hint' : 'reply-hint'}
                   value={reply}
-                  onChange={(event) => setReply(event.target.value)}
+                  onChange={(event) => {
+                    setReply(event.target.value)
+                    setInputError(false)
+                  }}
                 />
                 <button type="submit" disabled={!reply.trim() || sending}>
                   {sendingHere ? 'Sending…' : sending ? 'Waiting…' : <>Send <span aria-hidden="true">↗</span></>}
                 </button>
               </form>
-              <div className="suggested-replies">
+              <div className="suggested-replies" data-shortcuts={shortcutsOn ? 'on' : 'off'}>
                 {shownReplies.map(({ text, asked }, index) => (
                   <button
                     key={text}
@@ -1161,8 +1250,9 @@ function App() {
                     className={asked ? 'is-asked' : undefined}
                     disabled={sending}
                     onClick={() => chooseReply(text)}
+                    aria-keyshortcuts={shortcutsOn ? String(index + 1) : undefined}
                   >
-                    <span className="reply-key">{index + 1}</span>
+                    <span className="reply-key" aria-hidden="true">{index + 1}</span>
                     <span className="reply-text">{text}</span>
                     {asked && <span className="reply-asked">✓ Asked</span>}
                     <span className="reply-arrow" aria-hidden="true">↗</span>
@@ -1189,7 +1279,15 @@ function App() {
           chatExchanges={chatExchanges}
           historyRef={chatHistoryRef}
           onOpenPrivacy={() => setPrivacyOpen(true)}
+          onClearData={clearMyData}
         />
+      </div>
+      </div>
+
+      {/* Screen reader announcements (see announce). Outside the page content so it's still read
+          while the ending screen makes the rest of the page inert. */}
+      <div className="sr-only" role="status" aria-live="polite" aria-atomic="true">
+        {announcement}
       </div>
 
       {ending && endingScreenOpen && (

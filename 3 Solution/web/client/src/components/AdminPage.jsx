@@ -84,25 +84,30 @@ function AdminPage() {
     setStatus('Signed out.')
   }
 
-  async function viewChat(chapterId, chatId) {
-    const result = await attempt(() => adminGetChat(password, chapterId, chatId))
+  // A chat is named by its visitor, chapter and chat id (item from the list)
+  const sameChat = (a, b) =>
+    a && b && a.visitor === b.visitor && a.chapterId === b.chapterId && a.chatId === b.chatId
+
+  async function viewChat(item) {
+    const { visitor, chapterId, chatId } = item
+    const result = await attempt(() => adminGetChat(password, item))
     if (!result) return
     if (!result.ok) {
       setError(result.data?.error || 'Could not load that conversation.')
       return
     }
-    setOpen({ chapterId, chatId, chat: result.data })
+    setOpen({ visitor, chapterId, chatId, chat: result.data })
   }
 
   async function deleteChat(item) {
     if (!window.confirm(`Delete the whole conversation "${item.title}"? This cannot be undone.`)) return
-    const result = await attempt(() => adminDeleteChat(password, item.chapterId, item.chatId))
+    const result = await attempt(() => adminDeleteChat(password, item))
     if (!result) return
     if (!result.ok) {
       setError(result.data?.error || 'Could not delete that conversation.')
       return
     }
-    if (open?.chatId === item.chatId && open?.chapterId === item.chapterId) setOpen(null)
+    if (sameChat(open, item)) setOpen(null)
     setStatus(`Deleted "${item.title}".`)
     await loadChats()
   }
@@ -111,7 +116,7 @@ function AdminPage() {
     if (!window.confirm(`Delete the question "${text}" and Augustus' answer to it? This cannot be undone.`)) {
       return
     }
-    const result = await attempt(() => adminDeleteMessage(password, open.chapterId, open.chatId, index))
+    const result = await attempt(() => adminDeleteMessage(password, open, index))
     if (!result) return
     if (!result.ok) {
       setError(result.data?.error || 'Could not delete that message.')
@@ -193,13 +198,18 @@ function AdminPage() {
             ) : (
               <ul className="admin-chat-list">
                 {chats.map((item) => {
-                  const isOpen = open?.chatId === item.chatId && open?.chapterId === item.chapterId
+                  const isOpen = sameChat(open, item)
                   return (
-                    <li key={`${item.chapterId}/${item.chatId}`} className={isOpen ? 'is-open' : ''}>
+                    <li
+                      key={`${item.visitor}/${item.chapterId}/${item.chatId}`}
+                      className={isOpen ? 'is-open' : ''}
+                    >
                       <div className="admin-chat-text">
                         <strong>{item.title}</strong>
                         <small>
-                          {chapterName(item.chapterId)} · {item.questions} visitor message
+                          {/* Anonymous: the start of the visitor's folder name, to tell visitors apart */}
+                          Visitor {item.visitor.slice(0, 6)} · {chapterName(item.chapterId)} ·{' '}
+                          {item.questions} visitor message
                           {item.questions === 1 ? '' : 's'} · {formatDate(item.updatedAt)}
                         </small>
                       </div>
@@ -208,7 +218,7 @@ function AdminPage() {
                           type="button"
                           className="panel-toggle"
                           aria-pressed={isOpen}
-                          onClick={() => viewChat(item.chapterId, item.chatId)}
+                          onClick={() => viewChat(item)}
                           disabled={busy}
                         >
                           View

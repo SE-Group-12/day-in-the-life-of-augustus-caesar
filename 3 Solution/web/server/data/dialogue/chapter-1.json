@@ -98,6 +98,16 @@
       "text": "Weren't you always sick?",
       "topicId": "q-health",
       "tone": "lower"
+    },
+    {
+      "text": "Tell me about your family and childhood.",
+      "topicId": "q-family",
+      "tone": "raise"
+    },
+    {
+      "text": "How did you get close to Julius Caesar?",
+      "topicId": "q-young-caesar",
+      "tone": "raise"
     }
   ],
   "topics": [
@@ -246,9 +256,9 @@
       "minScore": 3,
       "hint": "my adoption by Caesar",
       "keywords": [
-        { "word": "adopted", "weight": 3 },
-        { "word": "adopt", "weight": 3 },
-        { "word": "adoption", "weight": 3 },
+        { "word": "adopted", "weight": 4 },
+        { "word": "adopt", "weight": 4 },
+        { "word": "adoption", "weight": 4 },
         { "word": "uncle", "weight": 3 },
         { "word": "great uncle", "weight": 3 },
         { "word": "heir", "weight": 3 },
@@ -391,7 +401,7 @@
           "reply": "I returned the Republic to the Senate and people of Rome. In gratitude, they trusted me to protect it.",
           "favourChange": 5,
           "source": "Res Gestae Divi Augusti, 34",
-          "note": "Augustus claimed he handed power back. Many historians, from Tacitus onwards, argue he kept real control through the army and his own authority."
+          "note": "Augustus claimed he handed power back. Many historians, from Tacitus to Ronald Syme in The Roman Revolution, argue he kept real control through the army and his own authority."
         }
       }
     },
@@ -508,7 +518,7 @@
           "reply": "My statues show the Augustus Rome needs to see. Remember who you are speaking to.",
           "favourChange": -5,
           "source": "Suetonius, Life of Augustus, 79",
-          "note": "Suetonius describes his real looks. That his statues show an idealised, ever-young Augustus is how modern historians read them."
+          "note": "Suetonius describes his real looks. That his statues show an idealised, ever-young Augustus is how modern historians such as Paul Zanker read them."
         }
       }
     },
@@ -633,6 +643,57 @@
           "reply": "The gods have tested my health many times. Yet here I stand, and many of my enemies do not.",
           "favourChange": -5,
           "source": "Suetonius, Life of Augustus, 80–81"
+        }
+      }
+    },
+    {
+      "id": "q-family",
+      "minScore": 3,
+      "hint": "my family and childhood",
+      "keywords": [
+        { "word": "mother", "weight": 3 },
+        { "word": "atia", "weight": 3 },
+        { "word": "parents", "weight": 3 },
+        { "word": "real father", "weight": 3 },
+        { "word": "birth father", "weight": 3 },
+        { "word": "born", "weight": 3 },
+        { "word": "birth", "weight": 3 },
+        { "word": "childhood", "weight": 3 },
+        { "word": "child", "weight": 2 },
+        { "word": "grow up", "weight": 3 },
+        { "word": "grew up", "weight": 3 },
+        { "word": "early life", "weight": 3 },
+        { "word": "family", "weight": 2 }
+      ],
+      "responses": {
+        "mid": {
+          "reply": "I was born in Rome in the year Cicero was consul. My father, Gaius Octavius, was the first of his family to sit in the Senate. He died when I was four. My mother, Atia, was the daughter of Julius Caesar's sister.",
+          "favourChange": 5,
+          "source": "Suetonius, Life of Augustus, 2–5 and 8"
+        }
+      }
+    },
+    {
+      "id": "q-young-caesar",
+      "minScore": 3,
+      "hint": "how I came to Caesar's side",
+      "keywords": [
+        { "word": "close to caesar", "weight": 4 },
+        { "word": "close to julius", "weight": 4 },
+        { "word": "grandmother", "weight": 3 },
+        { "word": "funeral speech", "weight": 3 },
+        { "word": "shipwreck", "weight": 3 },
+        { "word": "spain", "weight": 2 },
+        { "word": "meet caesar", "weight": 4 },
+        { "word": "know caesar", "weight": 4 },
+        { "word": "get close", "weight": 3 },
+        { "word": "notice you", "weight": 3 }
+      ],
+      "responses": {
+        "mid": {
+          "reply": "At twelve I gave the funeral speech for my grandmother Julia, Caesar's sister. Later, though I was still weak from illness, I followed him to Spain on dangerous roads and survived a shipwreck to reach him. He came to value me.",
+          "favourChange": 5,
+          "source": "Suetonius, Life of Augustus, 8"
         }
       }
     }

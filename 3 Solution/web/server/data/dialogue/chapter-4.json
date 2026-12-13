@@ -37,6 +37,21 @@
       "text": "What will happen to Rome after you?",
       "topicId": "q4-after",
       "tone": "raise"
+    },
+    {
+      "text": "Why did you make laws about marriage?",
+      "topicId": "q4-laws",
+      "tone": "raise"
+    },
+    {
+      "text": "Why do the gods matter so much to you?",
+      "topicId": "q4-religion",
+      "tone": "raise"
+    },
+    {
+      "text": "How do you keep the city running?",
+      "topicId": "q4-city",
+      "tone": "raise"
     }
   ],
   "topics": [
@@ -136,7 +151,10 @@
         { "word": "divine", "weight": 3 },
         { "word": "deified", "weight": 3 },
         { "word": "deify", "weight": 3 },
-        { "word": "worship", "weight": 3 }, { "word": "worshipped", "weight": 3 }, { "word": "worshiped", "weight": 3 }, { "word": "gods", "weight": 1 },
+        { "word": "worship", "weight": 3 },
+        { "word": "worshipped", "weight": 3 },
+        { "word": "worshiped", "weight": 3 },
+        { "word": "gods", "weight": 1 },
         { "word": "become a god", "weight": 3 },
         { "word": "immortal", "weight": 3 }
       ],
@@ -183,6 +201,80 @@
           "reply": "Tiberius will hold what I built, and the Senate and the legions know it. I leave Rome its laws, a treasury to pay the soldiers, and the record of my deeds. The rest I leave to the gods.",
           "favourChange": 5,
           "source": "Res Gestae Divi Augusti, 17; Suetonius, Life of Augustus, 101"
+        }
+      }
+    },
+    {
+      "id": "q4-laws",
+      "minScore": 3,
+      "hint": "my laws on marriage and family",
+      "keywords": [
+        { "word": "laws", "weight": 3 },
+        { "word": "law", "weight": 2 },
+        { "word": "marriage", "weight": 3 },
+        { "word": "married", "weight": 2 },
+        { "word": "adultery", "weight": 3 },
+        { "word": "morals", "weight": 3 },
+        { "word": "moral", "weight": 3 },
+        { "word": "children", "weight": 2 },
+        { "word": "reforms", "weight": 2 }
+      ],
+      "responses": {
+        "mid": {
+          "reply": "Too few Romans of good family were marrying and raising children. My laws rewarded those who did and punished adultery. The knights protested at the games, so I showed them Germanicus' children as an example to follow.",
+          "favourChange": 5,
+          "source": "Suetonius, Life of Augustus, 34; Res Gestae Divi Augusti, 8",
+          "note": "The marriage laws were unpopular, and historians doubt they did much to raise the birth rate."
+        }
+      }
+    },
+    {
+      "id": "q4-religion",
+      "minScore": 3,
+      "hint": "my care for the gods",
+      "keywords": [
+        { "word": "religion", "weight": 3 },
+        { "word": "religious", "weight": 3 },
+        { "word": "priest", "weight": 3 },
+        { "word": "priests", "weight": 3 },
+        { "word": "pontifex", "weight": 3 },
+        { "word": "festival", "weight": 3 },
+        { "word": "festivals", "weight": 3 },
+        { "word": "rituals", "weight": 3 },
+        { "word": "temples", "weight": 2 },
+        { "word": "gods matter", "weight": 3 }
+      ],
+      "responses": {
+        "mid": {
+          "reply": "I restored eighty-two temples, revived old priesthoods and festivals, and became pontifex maximus, chief priest, once Lepidus was dead. A city that neglects its gods will not keep their favour.",
+          "favourChange": 5,
+          "source": "Res Gestae Divi Augusti, 10 and 20; Suetonius, Life of Augustus, 31"
+        }
+      }
+    },
+    {
+      "id": "q4-city",
+      "minScore": 3,
+      "hint": "how I keep the city running",
+      "keywords": [
+        { "word": "fires", "weight": 3 },
+        { "word": "fire", "weight": 2 },
+        { "word": "roads", "weight": 3 },
+        { "word": "road", "weight": 2 },
+        { "word": "districts", "weight": 3 },
+        { "word": "watchmen", "weight": 3 },
+        { "word": "vigiles", "weight": 3 },
+        { "word": "running", "weight": 2 },
+        { "word": "administration", "weight": 3 },
+        { "word": "run the city", "weight": 3 },
+        { "word": "grain supply", "weight": 3 },
+        { "word": "floods", "weight": 3 }
+      ],
+      "responses": {
+        "mid": {
+          "reply": "I divided Rome into districts, set up a night watch against fires, cleared the Tiber to stop the floods and took charge of the grain supply. I named officials to look after the roads, the water and the corn.",
+          "favourChange": 5,
+          "source": "Suetonius, Life of Augustus, 30 and 37; Res Gestae Divi Augusti, 5"
         }
       }
     }

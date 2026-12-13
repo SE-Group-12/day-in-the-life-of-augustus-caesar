@@ -1,7 +1,8 @@
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import { randomUUID } from 'node:crypto'
-import { CHAT_HISTORY_DIR, DIALOGUE_DIR } from '../config.js'
+import { DIALOGUE_DIR } from '../config.js'
+import { chatHistoryDir } from './visitor.js'
 
 // Reading and writing the JSON files in data/.
 
@@ -15,12 +16,13 @@ export function getDialoguePath(chapterId) {
   return path.join(DIALOGUE_DIR, `${chapterId}.json`)
 }
 
+// Chats belong to the visitor making the request (see visitor.js)
 export function getChatFilePath(chapterId, chatId) {
-  return path.join(CHAT_HISTORY_DIR, chapterId, `${chatId}.json`)
+  return path.join(chatHistoryDir(), chapterId, `${chatId}.json`)
 }
 
 export function getChapterDir(chapterId) {
-  return path.join(CHAT_HISTORY_DIR, chapterId)
+  return path.join(chatHistoryDir(), chapterId)
 }
 
 export async function readJsonFile(filePath) {

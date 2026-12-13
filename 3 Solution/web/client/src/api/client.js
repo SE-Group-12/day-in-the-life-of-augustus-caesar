@@ -2,6 +2,8 @@
 // Each function returns { ok, status, data }: `ok` is false when the server answered with an
 // error (data then holds its message). Network failures and timeouts throw, as fetch does.
 
+import { getVisitorId } from '../utils/storage'
+
 export const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:3001'
 
 // How long to wait for the server (ms)
@@ -20,6 +22,8 @@ async function request(path, { method = 'GET', body, signal, password } = {}) {
   const headers = {}
   if (body) headers['Content-Type'] = 'application/json'
   if (password) headers.Authorization = `Bearer ${password}`
+  // Which browser's story this is about (the staff page works on every visitor's, so sends none)
+  else headers['X-Visitor-Id'] = getVisitorId()
   const res = await fetch(`${API_BASE}${path}`, {
     method,
     signal,
@@ -64,14 +68,19 @@ export const adminCheck = (password) => request('/api/admin/check', { password }
 /** Every saved conversation, in every chapter. */
 export const adminListChats = (password) => request('/api/admin/chats', { password })
 
+// Each conversation belongs to a visitor (an anonymous id from the list above)
+
 /** One saved conversation. */
-export const adminGetChat = (password, chapterId, chatId) =>
-  request(`/api/admin/chats/${chapterId}/${chatId}`, { password })
+export const adminGetChat = (password, { visitor, chapterId, chatId }) =>
+  request(`/api/admin/chats/${visitor}/${chapterId}/${chatId}`, { password })
 
 /** Delete a whole conversation. */
-export const adminDeleteChat = (password, chapterId, chatId) =>
-  request(`/api/admin/chats/${chapterId}/${chatId}`, { method: 'DELETE', password })
+export const adminDeleteChat = (password, { visitor, chapterId, chatId }) =>
+  request(`/api/admin/chats/${visitor}/${chapterId}/${chatId}`, { method: 'DELETE', password })
 
 /** Delete one of the player's messages (by its position) and Augustus' answer to it. */
-export const adminDeleteMessage = (password, chapterId, chatId, index) =>
-  request(`/api/admin/chats/${chapterId}/${chatId}/messages/${index}`, { method: 'DELETE', password })
+export const adminDeleteMessage = (password, { visitor, chapterId, chatId }, index) =>
+  request(`/api/admin/chats/${visitor}/${chapterId}/${chatId}/messages/${index}`, {
+    method: 'DELETE',
+    password,
+  })

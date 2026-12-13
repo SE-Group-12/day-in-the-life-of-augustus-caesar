@@ -26,6 +26,18 @@ body,
   box-sizing: border-box;
 }
 
+/* The chat log can take focus so it can be scrolled with the keyboard */
+.chat-history:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+  border-radius: 8px;
+}
+
+/* Only there to make the page inert behind the ending screen: it doesn't affect the layout */
+.game-backdrop {
+  display: contents;
+}
+
 /* Keyboard users get a clear gold focus ring on everything clickable */
 button:focus-visible,
 a:focus-visible,
@@ -367,12 +379,20 @@ input:focus-visible {
 .custom-reply input {
   flex: 1;
   min-width: 0;
+  /* Fills the height of the pill, so the box is a comfortable target to click (R-ACC-15) */
+  align-self: stretch;
+  min-height: 24px;
   border: none;
   outline: none;
   background: transparent;
   color: var(--primary-text-color);
   font-family: Georgia, serif;
   font-size: 0.95rem;
+}
+
+/* A message the server turned down: red border until the player changes it (R-ACC-20) */
+.custom-reply:has(input[aria-invalid='true']) {
+  border: 2px solid #8b2c22;
 }
 
 .custom-reply input:focus-visible {
@@ -595,6 +615,9 @@ input:focus-visible {
   background: var(--card-background);
   box-shadow: var(--card-shadow);
   box-sizing: border-box;
+  /* With wider text spacing the rank can outgrow the row: scroll rather than spill under the
+     speech box (R-ACC-12) */
+  overflow-y: auto;
 }
 
 .favour-value {
@@ -870,6 +893,16 @@ input:focus-visible {
   color: var(--secondary-text-color);
 }
 
+/* Privacy notice and Clear my data, side by side (they wrap on narrow panels) */
+.panel-footnote-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 6px;
+  font-style: normal;
+}
+
 /* ---------- Chapter progress ---------- */
 .progress-card {
   display: flex;
@@ -1086,12 +1119,11 @@ input:focus-visible {
   cursor: pointer;
 }
 
+/* Long titles wrap rather than being cut off with "…", so none of the title is lost (R-ACC-12) */
 .saved-chat-title {
   font-size: 0.85rem;
   font-weight: 600;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
   max-width: 100%;
 }
 
@@ -1461,6 +1493,11 @@ button.chapter-link:disabled {
   color: #fbf3e2;
 }
 
+/* Focus starts on the title when the ending opens (not a control, so no focus ring) */
+.ending-title:focus {
+  outline: none;
+}
+
 /* Augustus' closing words, typed out like his other lines */
 .ending-speech {
   max-width: 760px;
@@ -1803,6 +1840,24 @@ button.chapter-link:disabled {
   color: var(--secondary-text-color);
 }
 
+/* Switches the 1 and 2 keys on or off (WCAG 2.1.4) */
+.shortcut-toggle {
+  min-height: 24px;
+  padding: 2px 10px;
+  border: 1px solid #a07a2c;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--secondary-text-color);
+  font-family: Georgia, serif;
+  font-size: 0.72rem;
+  cursor: pointer;
+}
+
+.shortcut-toggle[aria-pressed='true'] {
+  color: var(--gold-dark);
+  font-weight: 700;
+}
+
 /* ---------- Top bar: room for Annals, How to play, New chat and Restart ---------- */
 @media (max-width: 1280px) {
   .topbar-caption {
@@ -1932,6 +1987,13 @@ button.chapter-link:disabled {
   color: var(--gold-dark);
 }
 
+/* "Ancient sources" and "Modern historians" in Find out more */
+.annals-content h4 {
+  margin: 10px 0 4px;
+  font-family: Georgia, serif;
+  font-size: 0.92rem;
+}
+
 .annals-content p {
   margin: 0 0 8px;
 }
@@ -2008,6 +2070,15 @@ button.chapter-link:disabled {
 /* Heading focus target when the panel opens (not a control, so no focus ring) */
 .annals-header h2:focus {
   outline: none;
+}
+
+/* "At a glance": always visible, so it gets a light panel to stand apart from the entries */
+.annals-content .annals-overview {
+  padding: 10px 14px;
+  border: 1px solid rgba(154, 109, 30, 0.35);
+  border-radius: 8px;
+  background: rgba(212, 175, 55, 0.08);
+  font-size: 0.92rem;
 }
 
 .annals-progress {

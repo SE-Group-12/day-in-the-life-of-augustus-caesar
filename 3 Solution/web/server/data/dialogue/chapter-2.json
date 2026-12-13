@@ -102,6 +102,21 @@
       "text": "Doesn't the Senate just do what you say now?",
       "topicId": "q2-puppet",
       "tone": "lower"
+    },
+    {
+      "text": "Which lands did you conquer?",
+      "topicId": "q2-campaigns",
+      "tone": "raise"
+    },
+    {
+      "text": "How did you organise the army?",
+      "topicId": "q2-army",
+      "tone": "raise"
+    },
+    {
+      "text": "How did you get the standards back from Parthia?",
+      "topicId": "q2-standards",
+      "tone": "raise"
     }
   ],
   "topics": [
@@ -533,6 +548,84 @@
           "favourChange": -5,
           "source": "Cassius Dio, Roman History, 53.12; Res Gestae Divi Augusti, 34",
           "note": "How much real power the Senate kept under Augustus is still argued over by historians."
+        }
+      }
+    },
+    {
+      "id": "q2-campaigns",
+      "minScore": 3,
+      "hint": "the lands I conquered",
+      "keywords": [
+        { "word": "conquer", "weight": 3 },
+        { "word": "conquered", "weight": 3 },
+        { "word": "conquest", "weight": 3 },
+        { "word": "campaign", "weight": 3 },
+        { "word": "campaigns", "weight": 3 },
+        { "word": "expand", "weight": 3 },
+        { "word": "expansion", "weight": 3 },
+        { "word": "territory", "weight": 3 },
+        { "word": "frontier", "weight": 3 },
+        { "word": "borders", "weight": 3 },
+        { "word": "spain", "weight": 3 },
+        { "word": "cantabria", "weight": 3 },
+        { "word": "danube", "weight": 3 },
+        { "word": "new lands", "weight": 3 },
+        { "word": "lands", "weight": 2 }
+      ],
+      "responses": {
+        "mid": {
+          "reply": "I added Egypt to the empire, and I went to Spain myself to fight the Cantabrians until the north was ours. My stepsons carried our frontier to the Danube and deep into Germany, though Varus' defeat has cost us much of that.",
+          "favourChange": 5,
+          "source": "Res Gestae Divi Augusti, 26–30; Suetonius, Life of Augustus, 20–21",
+          "note": "Augustus claims in the Res Gestae that he pacified Germany as far as the Elbe. After the loss of Varus' legions in AD 9, Rome never held the land beyond the Rhine for long."
+        }
+      }
+    },
+    {
+      "id": "q2-army",
+      "minScore": 3,
+      "hint": "how I organised the army",
+      "keywords": [
+        { "word": "organise", "weight": 3 },
+        { "word": "organize", "weight": 3 },
+        { "word": "military", "weight": 3 },
+        { "word": "soldiers", "weight": 3 },
+        { "word": "praetorian", "weight": 3 },
+        { "word": "veterans", "weight": 3 },
+        { "word": "standing army", "weight": 3 },
+        { "word": "army", "weight": 2 },
+        { "word": "pay", "weight": 2 },
+        { "word": "paid", "weight": 2 },
+        { "word": "bodyguard", "weight": 3 }
+      ],
+      "responses": {
+        "mid": {
+          "reply": "Rome's legions now serve for fixed years and fixed pay, stationed on the frontiers rather than at some general's call. I paid for a treasury to reward the veterans from my own fortune, and kept the Praetorian Guard close to Rome.",
+          "favourChange": 5,
+          "source": "Suetonius, Life of Augustus, 49; Res Gestae Divi Augusti, 16–17"
+        }
+      }
+    },
+    {
+      "id": "q2-standards",
+      "minScore": 3,
+      "hint": "the standards won back from Parthia",
+      "keywords": [
+        { "word": "parthia", "weight": 3 },
+        { "word": "parthians", "weight": 3 },
+        { "word": "parthian", "weight": 3 },
+        { "word": "standards", "weight": 3 },
+        { "word": "eagles", "weight": 3 },
+        { "word": "crassus", "weight": 3 },
+        { "word": "mars ultor", "weight": 3 },
+        { "word": "diplomacy", "weight": 3 }
+      ],
+      "responses": {
+        "mid": {
+          "reply": "Crassus lost his legions' eagles to the Parthians. I made them hand the standards back, without a battle, and laid them in the Temple of Mars the Avenger.",
+          "favourChange": 5,
+          "source": "Res Gestae Divi Augusti, 29; Suetonius, Life of Augustus, 21",
+          "note": "Augustus celebrated this as a victory, but the standards were won back by agreement with the Parthian king, not by fighting."
         }
       }
     }

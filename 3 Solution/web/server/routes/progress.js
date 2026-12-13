@@ -1,9 +1,9 @@
 import express from 'express'
 import fs from 'node:fs/promises'
-import path from 'node:path'
-import { CHAPTER_IDS, CHAPTER_LENGTH, CHAPTER_REQUIREMENTS, CHAT_HISTORY_DIR, PLAYER_DIR } from '../config.js'
+import { CHAPTER_LENGTH, CHAPTER_REQUIREMENTS } from '../config.js'
 import { describeEnding } from '../services/endings.js'
 import { describeChapterProgress, getChapterAccess, loadPlayer } from '../services/player.js'
+import { currentVisitorDir } from '../utils/visitor.js'
 
 // The player's progress: read it, or wipe everything to restart the story.
 
@@ -29,22 +29,12 @@ router.get(['/progress', '/progress/:chatId'], async (req, res) => {
 })
 
 // Restart the whole story: every saved chat in every chapter, and the player's progress, together.
+// Only this visitor's story is deleted; other visitors' are untouched.
 // (There's deliberately no way to reset a single chapter's progress, or its questions could be
 // asked again for more favour. Deleting a chat only removes the conversation log.)
 router.delete(['/progress', '/progress/:chatId'], async (req, res) => {
   try {
-    let playerFiles = []
-    try {
-      playerFiles = (await fs.readdir(PLAYER_DIR)).filter((name) => name.endsWith('.json'))
-    } catch (err) {
-      if (err.code !== 'ENOENT') throw err
-    }
-    await Promise.all([
-      ...CHAPTER_IDS.map((chapterId) =>
-        fs.rm(path.join(CHAT_HISTORY_DIR, chapterId), { recursive: true, force: true }),
-      ),
-      ...playerFiles.map((name) => fs.rm(path.join(PLAYER_DIR, name), { force: true })),
-    ])
+    await fs.rm(currentVisitorDir(), { recursive: true, force: true })
     return res.json({ ok: true })
   } catch (err) {
     console.error('DELETE /api/progress failed:', err)

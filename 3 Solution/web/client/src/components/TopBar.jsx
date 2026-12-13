@@ -16,7 +16,6 @@ import EndingRewards from './EndingRewards'
  * @param {boolean} props.soundOn Whether sound effects are on.
  * @param {boolean} props.newChatDisabled Whether New chat is unavailable (after an ending).
  * @param {boolean} props.restartDisabled Whether Restart is unavailable (while sending).
- * @param {() => void} props.onEndVisit Clears everything for the next visitor (R-SEC-13).
  * @returns {import('react').JSX.Element}
  */
 function TopBar({
@@ -37,13 +36,15 @@ function TopBar({
   newChatDisabled,
   onRestart,
   restartDisabled,
-  onEndVisit,
 }) {
   return (
     <header className="topbar">
-      <a className="wordmark" href="#conversation" aria-label="Augustus, return to conversation">
+      {/* Its name is the visible "ROMA AUGUSTUS" plus a hidden hint, so voice control users can
+          say what they see (WCAG 2.5.3) */}
+      <a className="wordmark" href="#conversation">
         <span className="wordmark-mark" aria-hidden="true">A</span>
         <span>ROMA <span className="wordmark-divider" aria-hidden="true">/</span> AUGUSTUS</span>
+        <span className="sr-only">, back to the conversation</span>
       </a>
       <EndingRewards earned={rewards} newlyEarned={newRewards} />
       <div className="mobile-panel-controls" aria-label="Conversation panels">
@@ -105,16 +106,6 @@ function TopBar({
         </button>
         <button type="button" className="panel-toggle" onClick={onRestart} disabled={restartDisabled}>
           <span aria-hidden="true">↺</span> Restart
-        </button>
-        {/* For shared computers: wipes this visitor's chats from the device and the server */}
-        <button
-          type="button"
-          className="panel-toggle danger-toggle"
-          onClick={onEndVisit}
-          disabled={restartDisabled}
-          title="Delete your chats, progress and rewards so the next visitor starts fresh"
-        >
-          <span aria-hidden="true">⏏</span> End visit
         </button>
       </div>
     </header>
