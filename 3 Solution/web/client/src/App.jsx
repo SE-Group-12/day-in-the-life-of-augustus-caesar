@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import './App.css'
 import FavourPillar from './FavourPillar'
 import Tutorial from './Tutorial'
+import PrivacyNotice from './components/PrivacyNotice'
 import Annals from './Annals'
 import RomanCoin from './RomanCoin'
 import annalsEntries from './annalsEntries'
@@ -365,6 +366,7 @@ function App() {
   )
   const [chatsListOpen, setChatsListOpen] = useState(true)
   const [tutorialOpen, setTutorialOpen] = useState(() => !readStored(TUTORIAL_KEY))
+  const [privacyOpen, setPrivacyOpen] = useState(false)
   // While the Annals is open: the entries that were new when it was opened (null when closed)
   const [annalsNewIds, setAnnalsNewIds] = useState(null)
   // A short notification when a question reveals a new entry: { titles } (null when hidden)
@@ -907,35 +909,6 @@ function App() {
     } catch {
       // Ignore storage errors
     }
-  }
-
-  function clearLocalBrowserData() {
-    const confirmed = window.confirm(
-      'Clear saved application data from this browser? ' +
-      'This will not delete the conversations stored on the server. ' +
-      'Local saving will remain disabled until this browser tab is closed.'
-    );
-
-    if (!confirmed) return;
-
-    try {
-      // Disable local persistence for the current browser tab.
-      sessionStorage.setItem(
-        LOCAL_PERSISTENCE_DISABLED_KEY,
-        '1'
-      );
-
-      // Remove the application's existing local data.
-      Object.keys(localStorage)
-        .filter((key) => key.startsWith('augustus_'))
-        .forEach((key) => localStorage.removeItem(key));
-
-    } catch {
-      setSpeech('The browser could not clear its stored application data.');
-      return;
-    }
-    
-    window.location.reload();
   }
 
   /**
@@ -1741,19 +1714,17 @@ function App() {
                   </li>
                 ))}
               </ol>
-              <div className="panel-footnote">
+              <p className="panel-footnote">
                 <p>Every word is remembered.</p>
-
-                <a href="/privacy.html">Privacy notice</a>
-                
+                {' '}
                 <button
                   type="button"
                   className="panel-toggle"
-                  onClick={clearLocalBrowserData}
+                  onClick={() => setPrivacyOpen(true)}
                 >
-                  Clear this device's saved data
+                  Privacy notice
                 </button>
-              </div>
+              </p>
             </>
           )}
         </aside>
@@ -1867,6 +1838,12 @@ function App() {
           askedTopics={allAskedTopics}
           newEntryIds={annalsNewIds}
           onClose={() => setAnnalsNewIds(null)}
+        />
+      )}
+
+      {privacyOpen && (
+        <PrivacyNotice
+          onClose={() => setPrivacyOpen(false)}
         />
       )}
     </div>
