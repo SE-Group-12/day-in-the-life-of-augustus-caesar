@@ -41,6 +41,10 @@ const DEFAULT_CHAT_ID = 'chat_1'
 // The whole story takes place over a single day, late in Augustus' life
 const STORY_YEAR = 'AD 12'
 const PROGRESS_KEY = 'augustus_progress'
+// Prevent local data from being recreated after the user clears browser data.
+// This restriction lasts until the current browser tab's session ends.
+const LOCAL_PERSISTENCE_DISABLED_KEY =
+  'augustus_local_persistence_disabled';
 // Set once the player has finished or skipped the how-to-play tour, so it only opens by itself once
 const TUTORIAL_KEY = 'augustus_tutorial_seen'
 // Annals entries the player has already seen, so newly unlocked ones can be marked "New"
@@ -239,9 +243,15 @@ function readStored(key) {
  */
 function writeStored(key, data) {
   try {
+    if (
+      sessionStorage.getItem(LOCAL_PERSISTENCE_DISABLED_KEY) === '1'
+    ) {
+      return;
+    }
+
     localStorage.setItem(key, JSON.stringify(data))
   } catch {
-    // Ignore storage quota or privacy-mode errors
+    // Ignore storage quota or privacy-mode errors.
   }
 }
 
@@ -901,15 +911,25 @@ function App() {
 
   function clearLocalBrowserData() {
     const confirmed = window.confirm(
-      'Clear saved application data from this browser? This will not delete the conversations stored on the server.',
+      'Clear saved application data from this browser? ' +
+      'This will not delete the conversations stored on the server. ' +
+      'Local saving will remain disabled until this browser tab is closed.'
     );
 
     if (!confirmed) return;
 
     try {
+      // Disable local persistence for the current browser tab.
+      sessionStorage.setItem(
+        LOCAL_PERSISTENCE_DISABLED_KEY,
+        '1'
+      );
+
+      // Remove the application's existing local data.
       Object.keys(localStorage)
         .filter((key) => key.startsWith('augustus_'))
         .forEach((key) => localStorage.removeItem(key));
+
     } catch {
       setSpeech('The browser could not clear its stored application data.');
       return;
