@@ -5,9 +5,9 @@ import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 
 import {
-    securityHeaders,
-    corsMiddleware,
-    requestSizeLimit,
+  securityHeaders,
+  corsMiddleware,
+  requestSizeLimit,
 } from './middleware/security.js';
 
 import { apiLimiter } from './middleware/rateLimiter.js';
@@ -17,6 +17,7 @@ import { errorHandler } from './middleware/errorHandler.js';
 
 const app = express();
 const PORT = Number(process.env.PORT) || 3001;
+const HOST = process.env.HOST || 127.0.0.1;
 
 const DATA_DIR = path.resolve('data')
 const DIALOGUE_DIR = path.join(DATA_DIR, 'dialogue')
@@ -104,8 +105,8 @@ app.use(corsMiddleware);
 
 // Reject excessively large JSON request bodies.
 app.use(express.json({
-    limit: requestSizeLimit,
-    strict: true,
+  limit: requestSizeLimit,
+  strict: true,
 }));
 
 // Limit repeated API requests.
@@ -133,57 +134,57 @@ async function readJsonFile(filePath) {
 
 
 async function writeJSONFileSecure(filePath, data) {
-    const directory = path.dirname(filePath);
-    
-    // Create the data directory with restricted permissions.
-    await fs.mkdir(directory, {
-        recursive: true,
-        mode: 0o700,
-    });
+  const directory = path.dirname(filePath);
 
-    // Restrict access to the data directory where supported.
-    await fs.chmod(directory, 0o700).catch(() => {});
+  // Create the data directory with restricted permissions.
+  await fs.mkdir(directory, {
+      recursive: true,
+      mode: 0o700,
+  });
 
-    const temporaryPath = `${filePath}.${randomUUID()}.tmp`;
+  // Restrict access to the data directory where supported.
+  await fs.chmod(directory, 0o700).catch(() => {});
 
-    try {
-        // Write to a temporary file first to reduce the risk of
-        // leaving a partially written JSON file.
-        await fs.writeFile(
-            temporaryPath,
-            JSON.stringify(data, null, 2),
-            {
-                encoding: 'utf8',
-                mode: 0o600,
-                flag: 'wx',
-            },
-        );
+  const temporaryPath = `${filePath}.${randomUUID()}.tmp`;
 
-        await fs.rename(temporaryPath, filePath);
+  try {
+    // Write to a temporary file first to reduce the risk of
+    // leaving a partially written JSON file.
+    await fs.writeFile(
+      temporaryPath,
+      JSON.stringify(data, null, 2),
+      {
+        encoding: 'utf8',
+        mode: 0o600,
+        flag: 'wx',
+      },
+    );
 
-        // Apply restricted permissions to the completed file.
-        await fs.chmod(filePath, 0o600).catch(() => {});
-    } catch (error) {
-        await fs.rm(temporaryPath, { force: true }).catch(() => {});
-        throw error;
-    }
+    await fs.rename(temporaryPath, filePath);
+
+    // Apply restricted permissions to the completed file.
+    await fs.chmod(filePath, 0o600).catch(() => {});
+  } catch (error) {
+    await fs.rm(temporaryPath, { force: true }).catch(() => {});
+    throw error;
+  }
 }
 
 
 function redactPersonalInformation(message) {
-    return message
-    
-        // Redact email addresses.
-        .replace(
-            /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi,
-            '[email address removed]',
-        )
-        
-        // Redact UK mobile and landline-style telephone numbers.
-        .replace(
-            /(?<!\w)(?:\+44\s?|0)(?:\d[\s().-]?){9,10}(?!\w)/g,
-            '[telephone number removed]',
-        );
+  return message
+
+    // Redact email addresses.
+    .replace(
+      /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi,
+      '[email address removed]',
+    )
+
+    // Redact UK mobile and landline-style telephone numbers.
+    .replace(
+      /(?<!\w)(?:\+44\s?|0)(?:\d[\s().-]?){9,10}(?!\w)/g,
+      '[telephone number removed]',
+    );
 }
 
 
@@ -864,6 +865,6 @@ app.post('/api/chat', validateChatMessage, async (req, res) => {
 app.use(errorHandler);
 
 
-app.listen(PORT, () => {
-  console.log(`Server is running on http://localhost:${PORT}`)
+app.listen(PORT, HOST, () => {
+  console.log(`Server is running on http://{HOST}:${PORT}`);
 });
