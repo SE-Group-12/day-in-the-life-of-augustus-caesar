@@ -2,50 +2,59 @@
 
 ## Goal
 
-Record a concise, professional demonstration that follows the Week 11 guidance: introduce the persona and design, explain how the user experience fits its context, show the chatbot running locally, and demonstrate a few clear interactions. Use the assignment brief as the authority for the final duration and submission format.
+Create a fuller, feature-led demonstration of the chatbot while remaining concise and intentional, as required by the Week 11 guidance. The suggested version is approximately 5½–6 minutes; the assignment brief takes precedence for the actual time limit and submission format.
 
 ## Run of show
 
 | Segment | Target time | Screen capture |
 |---|---:|---|
-| Introduction | 0:00–0:20 | Short title, then chatbot opening screen |
-| Persona and design | 0:20–0:55 | Guided tour, suggested questions, chapters, favour and chat log |
-| Local demo and interaction one | 0:55–1:35 | Local browser; ask “Why are you called Augustus?” |
-| Interaction two and feedback | 1:35–2:15 | Ask “How did you rebuild Rome?”; capture typed response, portrait and favour change |
-| Story progression | 2:15–2:50 | Show the four chapters, progress and Chapter III favour requirement |
-| Historical learning | 2:50–3:25 | Show unlocked Annals entries, sources and chat log |
-| Privacy and context | 3:25–3:50 | Show the privacy notice and new-chat/restart controls |
-| Summary | 3:50–4:05 | Return to the app and close on the project title |
+| Introduction | 0:00–0:25 | Short project title, then chatbot opening screen |
+| Persona and design | 0:25–1:05 | Guided tour, suggested questions, chapters, favour and chat log |
+| Running locally | 1:05–1:40 | Local browser and key tutorial steps |
+| Interaction one | 1:40–2:20 | Ask “Why are you called Augustus?”; show answer and favour feedback |
+| Follow-up and topic change | 2:20–3:10 | Ask about Julius Caesar, then ask “How did you rebuild Rome?” |
+| Interaction three | 3:10–3:50 | Ask about the peace Augustus brought |
+| Progression and consequences | 3:50–4:35 | Four chapters, progress indicator, Chapter III favour requirement and endings explanation |
+| Annals and history | 4:35–5:15 | Show unlocked entries, sources and chat log |
+| Privacy and shared-device context | 5:15–5:45 | Privacy notice and new-chat/restart controls |
+| Summary | 5:45–6:00 | Return to the app and close on the project title |
 
-These are approximate timings for a roughly four-minute version, not a required assignment length. Shorten or expand the video to meet the brief while retaining the rubric essentials.
+These are approximate timings, not a required assignment duration. If the brief requires a shorter video, use the trim guidance below.
 
 ## Preparation
 
 - Confirm the assignment’s time limit, format and submission requirements.
-- Start the client and server locally using the project’s setup instructions. Verify that the app loads and both planned questions receive responses.
-- Use a local/demo copy and prepare a clean story state. The app’s restart notice says progress and saved conversations are shared; do not reset a shared or deployed instance without permission.
-- Ask the two planned questions in advance to confirm the Annals entries are unlocked. Avoid relying on an untested branch or a particular randomly chosen portrait.
-- Practise the narration at a steady pace. Keep the title card brief so most of the video shows the actual interaction.
+- Start the client and server locally using the project’s setup instructions. Verify that the app loads and the planned questions receive responses.
+- Use a local/demo copy and prepare a clean story state. The privacy notice says progress and saved conversations are shared; do not reset a shared or deployed instance without permission.
+- Ask “Why are you called Augustus?”, “Was Julius Caesar your father?”, “How did you rebuild Rome?” and “Tell me about the peace you brought?” in advance. Confirm that the related Annals entries unlock.
+- The question about Augustus’s name, his adoption, Rome’s rebuilding and the peace he brought reveal distinct Annals topics. Confirm the Annals view is legible after these entries are unlocked.
+- Practise the narration at a steady pace. Avoid relying on a particular randomly chosen portrait or mood.
 - Close unrelated tabs and apps, hide notifications, and ensure no personal or sensitive information is visible.
 
 ## Capture notes
 
-1. Use OBS or a built-in screen recorder on Mac, Windows or Chrome to capture the app in a browser at a readable resolution. Use around 110–125% zoom as a starting point, as recommended by the slides, and check that all important controls remain in frame.
-2. Show that the app is running locally, then keep the cursor movements deliberate and unobtrusive.
-3. Let each response finish typing before moving to the next control. Keep the portrait and favour feedback visible during the second interaction.
-4. Open the Annals only after the two topics have been asked, so the related entries are available to show. Pause briefly on the entry titles and sources so they can be read.
-5. Show the privacy notice accurately. Do not enter real personal information or imply that visitor data is private to one visitor; the current notice describes shared saved conversations and progress.
-6. Do not stage a full ending unless the team has prepared and tested the demo state. Narration can explain that favour determines the ending while the chapter/favour interface is on screen.
-7. Avoid unrelated footage. A short title card is fine, but the video should primarily demonstrate the chatbot.
+1. Use OBS or a built-in screen recorder on Mac, Windows or Chrome. Capture the app at a readable resolution and use around 110–125% browser zoom as a starting point.
+2. Show that the app is running locally. Keep cursor movements deliberate and unobtrusive.
+3. Show the guided tutorial briefly; do not spend too long reading every step aloud.
+4. Let the response finish typing before continuing. Keep the portrait and favour feedback visible during the interactions.
+5. Demonstrate a follow-up and a change of subject so the viewer sees the multi-turn conversation rather than only a single question-answer pair.
+6. Open the Annals after the planned topics have been asked. Pause on its unlocked entries and source list long enough for viewers to read them.
+7. Show the privacy notice accurately. Do not enter real personal information or imply that visitor data is private to one visitor.
+8. Explain the three ending outcomes while showing the chapter/favour interface. Do not stage a full ending unless the team has prepared and tested a demo state.
+9. Avoid unrelated footage. A short title card is fine, but the main purpose of the video is to demonstrate the chatbot.
 
 ## Audio and edit
 
 - Record narration in your own voice or with a team member; the slide deck explicitly prohibits AI-generated audio.
-- Consider recording the screen first and adding narration afterwards. Separate recordings can make the audio clearer and easier to align.
+- Consider recording the screen first and adding narration afterwards. Separate screen and audio recordings can make the narration clearer and easier to align.
 - Use a quiet space, check the microphone level, speak clearly at a steady pace and avoid background noise.
 - Trim dead space, long pauses and accidental clicks. Keep enough time for each response and important interface details to be understood.
-- Use simple transitions and restrained captions only where they improve clarity. Review the exported video to confirm the audio, legibility, timing and narration all match.
+- Use simple transitions and restrained captions only where they improve clarity. Review the export to check audio, legibility, timing and narration.
 - Make the final result polished enough that you would be comfortable showing it to a future employer.
+
+## If the brief requires a shorter video
+
+Keep the opening, persona/context, local app, two interactions, one Annals view, privacy note and summary. Trim the third interaction and detailed chapter explanation first; do not speed up the narration or cut the core demonstration.
 
 ## Slide-deck checklist
 
