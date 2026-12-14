@@ -31,6 +31,7 @@ function ChatLogPanel({
   chatExchanges,
   historyRef,
   onOpenPrivacy,
+  onOpenAdmin,
   onClearData,
 }) {
   return (
@@ -195,7 +196,6 @@ function ChatLogPanel({
           </ol>
           <div className="panel-footnote">
             <p>Every word is remembered.</p>
-            {' '}
             <div className="panel-footnote-actions">
               <button
                 type="button"
@@ -203,6 +203,13 @@ function ChatLogPanel({
                 onClick={onOpenPrivacy}
               >
                 Privacy notice
+              </button>
+              <button
+                type="button"
+                className="panel-toggle"
+                onClick={onOpenAdmin}
+              >
+                Staff access
               </button>
               {/* For shared computers: wipes everything this visitor left, on the device and the
                   server, so the next person starts fresh (R-SEC-13, R-SEC-14). Restart in the top
