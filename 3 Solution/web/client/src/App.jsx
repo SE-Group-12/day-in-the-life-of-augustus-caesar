@@ -1006,7 +1006,6 @@ function App() {
     submitMessage(failedMessage)
   }
 
-
   return (
     <div className="game-screen">
       {/* While the ending covers the page, everything behind it is inert: Tab and screen readers
