@@ -20,6 +20,7 @@ import ChatLogPanel from './components/ChatLogPanel'
 import EndingScreen from './components/EndingScreen'
 import FavourPanel from './components/FavourPanel'
 import PrivacyNotice from './components/PrivacyNotice'
+import AdminPage from './components/AdminPage.jsx'
 import TopBar from './components/TopBar'
 import Tutorial from './components/Tutorial'
 import TypewriterText from './components/TypewriterText'
@@ -106,6 +107,7 @@ function App() {
   const [chatsListOpen, setChatsListOpen] = useState(true)
   const [tutorialOpen, setTutorialOpen] = useState(() => !readStored(TUTORIAL_KEY))
   const [privacyOpen, setPrivacyOpen] = useState(false)
+  const [adminOpen, setAdminOpen] = useState(false)
   // While the Annals is open: the entries that were new when it was opened (null when closed)
   const [annalsNewIds, setAnnalsNewIds] = useState(null)
   // A short notification when a question reveals a new entry: { titles } (null when hidden)
@@ -1004,7 +1006,6 @@ function App() {
     submitMessage(failedMessage)
   }
 
-
   return (
     <div className="game-screen">
       {/* While the ending covers the page, everything behind it is inert: Tab and screen readers
@@ -1279,6 +1280,7 @@ function App() {
           chatExchanges={chatExchanges}
           historyRef={chatHistoryRef}
           onOpenPrivacy={() => setPrivacyOpen(true)}
+          onOpenAdmin={() => setAdminOpen(true)}
           onClearData={clearMyData}
         />
       </div>
@@ -1324,6 +1326,12 @@ function App() {
       {privacyOpen && (
         <PrivacyNotice
           onClose={() => setPrivacyOpen(false)}
+        />
+      )}
+
+      {adminOpen && (
+        <AdminPage
+          onClose={() => setAdminOpen(false)}
         />
       )}
     </div>
