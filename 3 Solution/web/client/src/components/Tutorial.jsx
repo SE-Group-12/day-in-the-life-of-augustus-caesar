@@ -16,7 +16,7 @@ const steps = [
   {
     target: 'reply',
     title: 'Ask Augustus a question',
-    body: 'Click one of the suggested questions, or type your own and press Send. Questions you have already asked are marked “✓ Asked”.',
+    body: 'Click one of the suggested questions (or press 1 or 2 on your keyboard), or type your own and press Send. Questions you have already asked are marked “✓ Asked”.',
   },
   {
     target: 'favour',
@@ -36,7 +36,7 @@ const steps = [
   {
     target: 'help',
     title: 'How will your day end?',
-    body: 'The story ends in Chapter IV, and your favour decides how Augustus says goodbye. Reopen this guide here, and read the Annals, which fill in as you learn about him.',
+    body: 'The story ends in Chapter IV, and your favour decides how Augustus says goodbye. Say goodbye to him sooner and you leave as a citizen of Rome. Reopen this guide here, and read the Annals, which fill in as you learn about him.',
   },
 ]
 

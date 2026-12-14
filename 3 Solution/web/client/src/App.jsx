@@ -1,11 +1,45 @@
 import { useEffect, useRef, useState } from 'react'
 import './App.css'
-import FavourPillar from './FavourPillar'
-import Tutorial from './Tutorial'
+import {
+  deleteAllChats,
+  deleteChat,
+  getChat,
+  getProgress,
+  getSuggestions,
+  INITIAL_LOAD_TIMEOUT_MS,
+  listChats,
+  REQUEST_TIMEOUT_MS,
+  resetProgress,
+  sendMessage,
+} from './api/client'
+import Annals from './components/Annals'
+import AnnalsToast from './components/AnnalsToast'
+import ChapterPanel from './components/ChapterPanel'
+import ChapterTransition from './components/ChapterTransition'
+import ChatLogPanel from './components/ChatLogPanel'
+import EndingScreen from './components/EndingScreen'
+import FavourPanel from './components/FavourPanel'
 import PrivacyNotice from './components/PrivacyNotice'
-import Annals from './Annals'
-import RomanCoin from './RomanCoin'
-import annalsEntries from './annalsEntries'
+import TopBar from './components/TopBar'
+import Tutorial from './components/Tutorial'
+import TypewriterText from './components/TypewriterText'
+import annalsEntries from './data/annalsEntries'
+import { CHAPTER_LENGTH, chapters, initialMessages, STORY_YEAR } from './data/chapters'
+import { favourRanks, STARTING_FAVOUR } from './data/favour'
+import { displeasedPortraits, endingPortraits, neutralPortrait, pleasedPortraits } from './data/portraits'
+import useLatestRef from './hooks/useLatestRef'
+import useSidePanels from './hooks/useSidePanels'
+import {
+  chatStateFor,
+  cleanChapterList,
+  createNewChatId,
+  DEFAULT_CHAT_ID,
+  isQuestion,
+  readProgress,
+  saveProgress,
+  unlockedEntryIds,
+} from './utils/progress'
+import { hashString, pickPortrait } from './utils/random'
 import {
   isMuted,
   playChapter,
@@ -15,327 +49,37 @@ import {
   playFavourUp,
   playVoiceBlip,
   setMuted,
-} from './sfx'
-import TypewriterText from './TypewriterText'
-import forumTemple from './assets/forum-temple.png'
-import forumTempleDay from './assets/forum-temple-day.png'
-import palatineHouse from './assets/palatine-house.png'
-import forumTempleSunset from './assets/forum-temple-sunset.png'
-import guardSpear from './assets/guard-spear.png'
-import guardSword from './assets/guard-sword.png'
-import augustusPortrait from './assets/augustus-portrait.png'
-import augustusAngry from './assets/augustus-angry.png'
-import augustusStern from './assets/augustus-stern.png'
-import augustusSceptical from './assets/augustus-sceptical.png'
-import augustusBored from './assets/augustus-bored.png'
-import augustusFrustrated from './assets/augustus-frustrated.png'
-import augustusHaughty from './assets/augustus-haughty.png'
-import augustusInspired from './assets/augustus-inspired.png'
-import augustusProud from './assets/augustus-proud.png'
-import augustusThoughtful from './assets/augustus-thoughtful.png'
-import augustusPleased from './assets/augustus-pleased.png'
-import augustusMoved from './assets/augustus-moved.png'
+} from './utils/sfx'
+import {
+  activeChatKey,
+  ANNALS_SEEN_KEY,
+  clearEverything,
+  clearSavedGame,
+  readCachedChat,
+  readStored,
+  removeCachedChat,
+  REWARDS_KEY,
+  saveReward,
+  SHORTCUTS_OFF_KEY,
+  TUTORIAL_KEY,
+  writeCachedChat,
+  writeStored,
+} from './utils/storage'
 
-const API_BASE =
-  import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:3001';
-const DEFAULT_CHAT_ID = 'chat_1'
-// The whole story takes place over a single day, late in Augustus' life
-const STORY_YEAR = 'AD 12'
-const PROGRESS_KEY = 'augustus_progress'
-// Prevent local data from being recreated after the user clears browser data.
-// This restriction lasts until the current browser tab's session ends.
-const LOCAL_PERSISTENCE_DISABLED_KEY =
-  'augustus_local_persistence_disabled';
-// Set once the player has finished or skipped the how-to-play tour, so it only opens by itself once
-const TUTORIAL_KEY = 'augustus_tutorial_seen'
-// Annals entries the player has already seen, so newly unlocked ones can be marked "New"
-const ANNALS_SEEN_KEY = 'augustus_annals_seen'
+// The game screen: holds the game's state and connects the parts of the screen (components/)
+// to the server (api/client.js).
+
 // How long the "new entry" notification stays on screen (ms)
 const ANNALS_TOAST_LENGTH = 6000
-
-/**
- * Return Annals entry identifiers revealed by the supplied dialogue topics.
- *
- * @param {Set<string>} askedTopics Dialogue topic identifiers asked during the game.
- * @returns {string[]} Identifiers of newly or previously revealed Annals entries.
- */
-const unlockedEntryIds = (askedTopics) =>
-  annalsEntries
-    .filter((entry) => entry.unlockedBy.some((topicId) => askedTopics.has(topicId)))
-    .map((entry) => entry.id)
-const REQUEST_TIMEOUT_MS = 4500
-const INITIAL_LOAD_TIMEOUT_MS = 2500
-
-// The story's chapters, in order. Each one's dialogue lives in server/data/dialogue/<id>.json.
-const chapters = [
-  {
-    id: 'chapter-1',
-    numeral: 'I',
-    title: 'First Light',
-    tagline: 'The city awakens',
-    background: forumTemple,
-    location: 'THE ROMAN FORUM',
-    sceneDescription: 'The Roman Forum at first light',
-  },
-  {
-    id: 'chapter-2',
-    numeral: 'II',
-    title: 'The Senate',
-    tagline: 'Among the senators',
-    background: forumTempleDay,
-    location: 'THE ROMAN FORUM',
-    sceneDescription: 'The Roman Forum by day',
-  },
-  // minFavour is only shown to the player; the server enforces it (CHAPTER_REQUIREMENTS in server/index.js)
-  {
-    id: 'chapter-3',
-    numeral: 'III',
-    title: 'The House of Augustus',
-    tagline: 'Family and heirs',
-    background: palatineHouse,
-    location: 'THE PALATINE',
-    sceneDescription: "Augustus' house on the Palatine at sunset",
-    minFavour: 50,
-  },
-  {
-    id: 'chapter-4',
-    numeral: 'IV',
-    title: 'Legacy',
-    tagline: 'What Rome remembers',
-    background: forumTempleSunset,
-    location: 'THE ROMAN FORUM',
-    sceneDescription: 'The Roman Forum at sunset',
-  },
-]
 
 // Chapter transition timing (ms): the screen fades to the title card, the chapter swaps
 // underneath while it's covered, then the card fades away. Must match the CSS animation length.
 const TRANSITION_SWAP_AT = 1100
 const TRANSITION_LENGTH = 3400
 
-// Number of questions that complete a chapter. Players don't need to ask every suggested question.
-const CHAPTER_LENGTH = 10
-
-// Favour ranks shown under the favour pillar.
-const ENEMY_THRESHOLD = 10
-const STARTING_FAVOUR = 20
-
-const favourRanks = [
-  { name: 'Enemy', min: 0 },
-  { name: 'Stranger', min: ENEMY_THRESHOLD },
-  { name: 'Citizen', min: 35 },
-  { name: 'Client', min: 50 },
-  { name: 'Friend of Augustus', min: 80 },
-]
-
-// Augustus' default expression, used at the start and after neutral replies.
-const neutralPortrait = { src: augustusPortrait, alt: 'Augustus, calm, wearing a golden laurel wreath' }
-
-// Expressions shown when a reply loses favour. One is picked at random each time.
-const displeasedPortraits = [
-  { src: augustusAngry, alt: 'Augustus, shouting in anger' },
-  { src: augustusStern, alt: 'Augustus, frowning sternly' },
-  { src: augustusSceptical, alt: 'Augustus, looking sceptical' },
-  { src: augustusBored, alt: 'Augustus, resting his chin on his hand, bored' },
-  { src: augustusFrustrated, alt: 'Augustus, hand to his forehead in frustration' },
-  { src: augustusHaughty, alt: 'Augustus, looking down his nose, unimpressed' },
-]
-
-// Expressions shown when a reply gains favour. One is picked at random each time.
-const pleasedPortraits = [
-  { src: augustusInspired, alt: 'Augustus, gazing upward, inspired' },
-  { src: augustusProud, alt: 'Augustus, chin raised with a proud smile' },
-  { src: augustusThoughtful, alt: 'Augustus, hand to his chin, considering your words' },
-  { src: augustusPleased, alt: 'Augustus, smiling, pleased' },
-]
-
-// Augustus' face for each ending (the server decides which ending the player gets)
-const endingPortraits = {
-  exile: { src: augustusAngry, alt: 'Augustus, shouting in anger' },
-  citizen: neutralPortrait,
-  friend: { src: augustusMoved, alt: 'Augustus, eyes lowered, quietly moved' },
-}
-
 // After Augustus finishes typing his answer to the last question, how long the player has to
 // read it before the ending screen opens (ms). They can also press Continue to open it sooner.
 const ENDING_SCREEN_DELAY = 2500
-
-/**
- * Create a unique identifier for a newly started conversation.
- *
- * @returns {string} The generated chat identifier.
- */
-function createNewChatId() {
-  return `chat_${Date.now()}`
-}
-
-/**
- * Generate the browser-storage key for a chapter's active chat.
- *
- * @param {string} chapterId Chapter identifier.
- * @returns {string} The active-chat storage key.
- */
-function activeChatKey(chapterId) {
-  return `augustus_active_chat_${chapterId}`
-}
-
-/**
- * Generate the browser-storage key for a chapter conversation cache.
- *
- * @param {string} chapterId Chapter identifier.
- * @param {string} chatId Conversation identifier.
- * @returns {string} The conversation cache key.
- */
-function cacheKey(chapterId, chatId) {
-  return `augustus_chat_${chapterId}_${chatId}`
-}
-
-// Picks an expression from the list, never the same one twice in a row.
-/**
- * Select a portrait without immediately repeating the current portrait.
- *
- * @param {{src: string, alt: string}[]} portraits Available portrait options.
- * @param {{src: string, alt: string}} current Currently displayed portrait.
- * @returns {{src: string, alt: string}|undefined} The selected portrait.
- */
-function pickPortrait(portraits, current) {
-  const options = portraits.filter((portrait) => portrait !== current)
-  return options[Math.floor(Math.random() * options.length)]
-}
-
-// A small, stable hash so the suggested questions look shuffled but don't change between re-renders.
-/**
- * Produce a stable numeric hash for deterministic question ordering.
- *
- * @param {string} text Text to hash.
- * @returns {number} Unsigned stable hash value.
- */
-function hashString(text) {
-  let hash = 0
-  for (const char of text) hash = (hash * 31 + char.charCodeAt(0)) | 0
-  return hash >>> 0
-}
-
-const initialMessages = [
-  { speaker: 'Augustus', text: 'Salve, stranger. I am Augustus, Princeps of Rome. What would you know of my city?' },
-]
-
-/**
- * Safely read and parse a JSON value from browser local storage.
- *
- * @param {string} key Local-storage key.
- * @returns {*} Parsed value, or null when unavailable or invalid.
- */
-function readStored(key) {
-  try {
-    const raw = localStorage.getItem(key)
-    return raw ? JSON.parse(raw) : null
-  } catch {
-    return null
-  }
-}
-
-/**
- * Safely serialize and write a value to browser local storage.
- *
- * @param {string} key Local-storage key.
- * @param {*} data Value to store.
- * @returns {void}
- */
-function writeStored(key, data) {
-  try {
-    if (
-      sessionStorage.getItem(LOCAL_PERSISTENCE_DISABLED_KEY) === '1'
-    ) {
-      return;
-    }
-
-    localStorage.setItem(key, JSON.stringify(data))
-  } catch {
-    // Ignore storage quota or privacy-mode errors.
-  }
-}
-
-/**
- * Read one cached chapter conversation.
- *
- * @param {string} chapterId Chapter identifier.
- * @param {string} chatId Conversation identifier.
- * @returns {*} Cached conversation, or null when unavailable.
- */
-const readCachedChat = (chapterId, chatId) => readStored(cacheKey(chapterId, chatId))
-
-/**
- * Write one chapter conversation into the browser cache.
- *
- * @param {string} chapterId Chapter identifier.
- * @param {string} chatId Conversation identifier.
- * @param {*} data Conversation cache value.
- * @returns {void}
- */
-const writeCachedChat = (chapterId, chatId, data) => writeStored(cacheKey(chapterId, chatId), data)
-
-/**
- * Read and normalize saved player progress.
- *
- * @returns {{chapterIndex: number, unlockedChapters: number[], skippedChapters: number[], chapterProgress: object, favour: number|null}} Saved and defaulted progress.
- */
-function readProgress() {
-  const progress = readStored(PROGRESS_KEY)
-  /**
-   * Clamp a saved chapter index to the available chapter range.
-   *
-   * @param {*} value Candidate chapter index.
-   * @returns {number} Clamped chapter index.
-   */
-  const clampIndex = (value) => Math.min(Math.max(value, 0), chapters.length - 1)
-  const chapterIndex = clampIndex(Number.isInteger(progress?.chapterIndex) ? progress.chapterIndex : 0)
-  const savedMax = Number.isInteger(progress?.maxChapterIndex) ? progress.maxChapterIndex : 0
-  const unlockedChapters = Array.isArray(progress?.unlockedChapters)
-    ? progress.unlockedChapters
-    : Array.from({ length: clampIndex(Math.max(chapterIndex, savedMax)) + 1 }, (_, index) => index)
-  return {
-    chapterIndex,
-    unlockedChapters,
-    skippedChapters: Array.isArray(progress?.skippedChapters) ? progress.skippedChapters : [],
-    chapterProgress: progress?.chapterProgress && typeof progress.chapterProgress === 'object' ? progress.chapterProgress : {},
-    favour: typeof progress?.favour === 'number' ? progress.favour : null,
-  }
-}
-
-/**
- * Validate and normalize a server-provided list of chapter indexes.
- *
- * @param {*} list Candidate chapter index list.
- * @returns {number[]|null} Valid chapter indexes, or null for invalid input.
- */
-const cleanChapterList = (list) =>
-  Array.isArray(list) ? list.filter((i) => Number.isInteger(i) && chapters[i]) : null
-
-/**
- * Merge partial progress changes into browser storage.
- *
- * @param {object} changes Progress fields to update.
- * @returns {void}
- */
-function saveProgress(changes) {
-  writeStored(PROGRESS_KEY, { ...readProgress(), ...changes })
-}
-
-/**
- * Resolve the messages and speech state for a cached chat.
- *
- * @param {string} chapterId Chapter identifier.
- * @param {string} chatId Conversation identifier.
- * @returns {{messages: object[], speech: string, favour: number|undefined}} Cached chat state.
- */
-function chatStateFor(chapterId, chatId) {
-  const cachedChat = readCachedChat(chapterId, chatId)
-  const messages =
-    Array.isArray(cachedChat?.messages) && cachedChat.messages.length > 0 ? cachedChat.messages : initialMessages
-  const lastAugustus = [...messages].reverse().find((message) => message.speaker === 'Augustus')
-  return { messages, speech: lastAugustus?.text || initialMessages[0].text, favour: cachedChat?.favour }
-}
 
 /**
  * Render the complete Day in the Life of Augustus Caesar experience.
@@ -358,12 +102,7 @@ function App() {
   const [savedChats, setSavedChats] = useState([])
   const [introText, setIntroText] = useState(initialMessages[0].text)
 
-  const [chaptersOpen, setChaptersOpen] = useState(
-    () => !window.matchMedia('(max-width: 700px)').matches,
-  )
-  const [chatLogOpen, setChatLogOpen] = useState(
-    () => !window.matchMedia('(max-width: 700px)').matches,
-  )
+  const { chaptersOpen, setChaptersOpen, chatLogOpen, setChatLogOpen } = useSidePanels()
   const [chatsListOpen, setChatsListOpen] = useState(true)
   const [tutorialOpen, setTutorialOpen] = useState(() => !readStored(TUTORIAL_KEY))
   const [privacyOpen, setPrivacyOpen] = useState(false)
@@ -392,30 +131,74 @@ function App() {
   // Only one question can be waiting for Augustus at a time (turn-based), but the player can still
   // switch chats or chapters while it waits (R-UI-10). sendingFrom is the chat that question is in.
   const [sending, setSending] = useState(false)
+  // The server turned down what was typed: the message box is marked invalid until it changes
+  const [inputError, setInputError] = useState(false)
+  // What screen readers are told when something happens, e.g. Augustus' reply (R-ACC-04)
+  const [announcement, setAnnouncement] = useState('')
+  // The 1 and 2 keys for suggested questions, which the player can switch off
+  const [shortcutsOn, setShortcutsOn] = useState(() => readStored(SHORTCUTS_OFF_KEY) !== true)
+  const announceTimer = useRef(null)
+  /**
+   * Have screen readers read a message once. The text is cleared first and set a moment later, so
+   * the same words (e.g. a repeated reply) are still read again.
+   *
+   * @param {string} text What to read out.
+   * @returns {void}
+   */
+  function announce(text) {
+    clearTimeout(announceTimer.current)
+    setAnnouncement('')
+    announceTimer.current = setTimeout(() => setAnnouncement(text), 100)
+  }
   const [sendingFrom, setSendingFrom] = useState(null)
   const sendingHere = sending && sendingFrom?.chapterId === chapter.id && sendingFrom?.chatId === chatId
   // The chat on screen right now, readable from inside a request that finishes later
-  const activeChatRef = useRef({ chapterId: chapter.id, chatId })
-  useEffect(() => {
-    activeChatRef.current = { chapterId: chapter.id, chatId }
-  }, [chapter.id, chatId])
+  const activeChatRef = useLatestRef({ chapterId: chapter.id, chatId })
   const [suggestions, setSuggestions] = useState([])
   const [transition, setTransition] = useState(null)
   const transitionTimers = useRef([])
   const chatHistoryRef = useRef(null)
 
   const [ending, setEnding] = useState(null)
+  // Ending rewards for the top bar: every ending ever reached, and the ones reached this visit
+  const [rewards, setRewards] = useState(() => {
+    const stored = readStored(REWARDS_KEY)
+    return Array.isArray(stored) ? stored : []
+  })
+  const [newRewards, setNewRewards] = useState([])
   const [endingScreenOpen, setEndingScreenOpen] = useState(false)
   const [endingRevealed, setEndingRevealed] = useState(false)
   const endingTimer = useRef(null)
   const endingPending = Boolean(ending) && !endingRevealed
 
+  // The chat log reads oldest to newest (R-CF-08), so keep it scrolled to the newest message:
+  // jump to the bottom when a message arrives, and stay there as the rest of the log appears,
+  // unless the player has scrolled up to reread something
   useEffect(() => {
-    if (!chatLogOpen || !chatHistoryRef.current) return
-    chatHistoryRef.current.scrollTop = 0
+    const list = chatHistoryRef.current
+    if (!chatLogOpen || !list) return undefined
+    let pinned = true
+    const toBottom = () => {
+      if (pinned) list.scrollTop = list.scrollHeight
+    }
+    const onScroll = () => {
+      pinned = list.scrollHeight - list.clientHeight - list.scrollTop < 40
+    }
+    toBottom()
+    // New text in the log, or the log itself getting shorter (e.g. the saved-chats list above it opening)
+    const observer = new MutationObserver(toBottom)
+    observer.observe(list, { childList: true, subtree: true, characterData: true })
+    const resizeObserver = new ResizeObserver(toBottom)
+    resizeObserver.observe(list)
+    list.addEventListener('scroll', onScroll)
+    return () => {
+      observer.disconnect()
+      resizeObserver.disconnect()
+      list.removeEventListener('scroll', onScroll)
+    }
   }, [messages.length, chatLogOpen])
 
-  const exchanges = messages.filter((message) => message.speaker === 'You').length
+  const exchanges = messages.filter(isQuestion).length
   const rankIndex = favourRanks.findLastIndex((rank) => favour >= rank.min)
   const currentRank = favourRanks[rankIndex]
   const nextRank = favourRanks[rankIndex + 1]
@@ -425,7 +208,7 @@ function App() {
   const playerMessages = messages.filter((message) => message.speaker === 'You')
   const askedTopicIds = new Set([
     ...(Array.isArray(chapterRecord?.askedTopics) ? chapterRecord.askedTopics : []),
-    ...playerMessages.map((message) => message.topicId).filter(Boolean),
+    ...playerMessages.filter(isQuestion).map((message) => message.topicId).filter(Boolean),
   ])
   const chapterQuestions = Math.max(Number(chapterRecord?.questions) || 0, exchanges)
 
@@ -480,7 +263,6 @@ function App() {
       else chatExchanges.push({ key: index, number: 0, answer: message })
     }
   })
-  chatExchanges.reverse()
 
   const turnSeed = `${chapter.id}:${chatId}:${chapterQuestions}`
   /**
@@ -501,21 +283,22 @@ function App() {
   const shownReplies = [nextQuestion('raise'), nextQuestion('lower')].filter(Boolean)
   if (hashString(turnSeed) % 2 === 1) shownReplies.reverse()
 
+  // Keyboard shortcut: press 1 or 2 to ask the matching suggested question. It presses the button
+  // on screen, so it follows the same rules (nothing while sending, or when the button is hidden).
+  // Ignored while typing in a text box, or while a pop-up covers the game.
   useEffect(() => {
-    const mobileBreakpoint = window.matchMedia('(max-width: 700px)')
-    /**
-     * Synchronize side-panel visibility with the mobile breakpoint.
-     *
-     * @param {MediaQueryListEvent} event MatchMedia change event.
-     * @returns {void}
-     */
-    const updatePanels = (event) => {
-      setChaptersOpen(!event.matches)
-      setChatLogOpen(!event.matches)
+    function handleShortcut(event) {
+      if (!['1', '2'].includes(event.key) || event.ctrlKey || event.altKey || event.metaKey) return
+      if (!document.querySelector('.suggested-replies[data-shortcuts="on"]')) return
+      if (event.target.closest?.('input, textarea, select, [contenteditable="true"]')) return
+      if (document.querySelector('dialog[open], .tutorial-layer, .ending-screen, [inert] .suggested-replies')) return
+      const button = document.querySelectorAll('.suggested-replies button')[Number(event.key) - 1]
+      if (!button || button.disabled) return
+      event.preventDefault()
+      button.click()
     }
-
-    mobileBreakpoint.addEventListener('change', updatePanels)
-    return () => mobileBreakpoint.removeEventListener('change', updatePanels)
+    document.addEventListener('keydown', handleShortcut)
+    return () => document.removeEventListener('keydown', handleShortcut)
   }, [])
 
     useEffect(() => {
@@ -530,12 +313,8 @@ function App() {
        */
       async function loadProgressFromServer() {
         try {
-          const res = await fetch(`${API_BASE}/api/progress`, {
-            signal: controller.signal,
-          })
-          if (!res.ok) return
-          const data = await res.json()
-          if (ignore) return
+          const { ok, data } = await getProgress(controller.signal)
+          if (!ok || ignore) return
           if (typeof data.favour === 'number') setFavour(data.favour)
           if (data.chapterProgress) {
             setChapterProgressMap(data.chapterProgress)
@@ -545,6 +324,11 @@ function App() {
             setEnding(data.ending)
             setEndingRevealed(true)
             setPortrait(endingPortraits[data.ending.id] || neutralPortrait)
+            // The story had already ended (e.g. the page was reloaded): make sure its reward is shown
+            const endingId = data.ending.id
+            const firstTime = saveReward(endingId)
+            setRewards((current) => (current.includes(endingId) ? current : [...current, endingId]))
+            if (firstTime) setNewRewards((recent) => [...recent, endingId])
           }
           const unlocked = cleanChapterList(data.unlockedChapters)
           if (unlocked) {
@@ -601,12 +385,8 @@ function App() {
        */
       async function loadSuggestions() {
         try {
-          const res = await fetch(`${API_BASE}/api/dialogue/${chapter.id}/suggestions`, {
-            signal: controller.signal,
-          })
-          if (!res.ok) return
-          const data = await res.json()
-          if (ignore) return
+          const { ok, data } = await getSuggestions(chapter.id, controller.signal)
+          if (!ok || ignore) return
           if (Array.isArray(data.suggestions)) setSuggestions(data.suggestions)
 
           if (data.openingLine) {
@@ -643,9 +423,8 @@ function App() {
      */
     async function refreshSavedChats(targetChapterId = chapter.id, signal) {
       try {
-        const res = await fetch(`${API_BASE}/api/chats/${targetChapterId}`, signal ? { signal } : undefined)
-        if (!res.ok) return []
-        const data = await res.json()
+        const { ok, data } = await listChats(targetChapterId, signal)
+        if (!ok) return []
         const list = Array.isArray(data.chats) ? data.chats : []
         setSavedChats(list)
         return list
@@ -674,12 +453,8 @@ function App() {
         if (!isSaved && chatId !== DEFAULT_CHAT_ID) return
 
         try {
-          const res = await fetch(`${API_BASE}/api/chats/${chapter.id}/${chatId}`, {
-            signal: controller.signal,
-          })
-          if (!res.ok) return
-          const data = await res.json()
-          if (ignore) return
+          const { ok, data } = await getChat(chapter.id, chatId, controller.signal)
+          if (!ok || ignore) return
 
           if (Array.isArray(data.messages) && data.messages.length > 0) {
             setMessages(data.messages)
@@ -731,39 +506,41 @@ function App() {
     setSendingFrom({ chapterId: sentChapterId, chatId: sentChatId })
     setErrorMessage('')
     setFailedMessage('')
+    setInputError(false)
+    announce('Question sent. Waiting for Augustus to reply.')
 
     const controller = new AbortController()
     const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS)
 
     try {
-      const res = await fetch(`${API_BASE}/api/chat`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        signal: controller.signal,
-        body: JSON.stringify({
-          chapterId: sentChapterId,
-          chatId: sentChatId,
-          message: text,
-        }),
-      })
+      const { ok, status, data } = await sendMessage(
+        { chapterId: sentChapterId, chatId: sentChatId, message: text },
+        controller.signal,
+      )
 
-      if (!res.ok) {
-        const error = await res.json().catch(() => null)
-        if (error?.ending) {
-          setEnding(error.ending)
-          revealEnding(error.ending)
+      if (!ok) {
+        if (data?.ending) {
+          setEnding(data.ending)
+          revealEnding(data.ending)
           return
         }
-        throw new Error(error?.error || `Request failed with status ${res.status}`)
+        const error = new Error(data?.error || `Request failed with status ${status}`)
+        error.status = status
+        throw error
       }
 
-      const data = await res.json()
       const nextMessages = Array.isArray(data.chat?.messages)
         ? data.chat.messages
         : [
             ...messages,
             { speaker: 'You', text },
-            { speaker: 'Augustus', text: data.speech, source: data.source || '' },
+            {
+              speaker: 'Augustus',
+              text: data.speech,
+              source: data.source || '',
+              quote: Boolean(data.quote),
+              note: data.note || '',
+            },
           ]
       const nextFavour =
         typeof data.favour === 'number'
@@ -785,6 +562,10 @@ function App() {
         setMessages(nextMessages)
         setSpeech(data.speech)
         setFavourChange(delta === 0 ? null : delta)
+        announce(
+          `Augustus says: ${data.speech}` +
+            (delta === 0 ? '' : ` Favour ${delta > 0 ? 'up' : 'down'} ${Math.abs(delta)}%, now ${nextFavour}%.`),
+        )
         if (delta > 0) {
           setPortrait(pickPortrait(pleasedPortraits, portrait))
           playFavourUp()
@@ -841,13 +622,21 @@ function App() {
       }
     } catch (err) {
       const stillOpen = isStillOpen()
+      // The server turned the message itself down (e.g. too long): say why, and mark the box (R-ACC-20)
+      const rejected = err?.status === 400
       const messageText =
         err?.name === 'AbortError'
           ? 'Request timed out: your message could not be completed in time.'
-          : 'Could not send your message due to a connection or server error.'
-      // Retry sends to the chat on screen, so it's only offered when that's where the question was asked
+          : err?.status === 429
+            ? 'Too many messages have been sent from this network. Please wait a minute, then try again.'
+            : rejected
+              ? `Your message was not accepted: ${err.message} Please change it and send again.`
+              : 'Could not send your message due to a connection or server error.'
+      // Retry sends to the chat on screen, so it's only offered when that's where the question was asked.
+      // A rejected message would just be rejected again, so it gets no Retry.
       setErrorMessage(stillOpen ? messageText : `${messageText} (It was asked in another conversation.)`)
-      setFailedMessage(stillOpen ? text : '')
+      setFailedMessage(stillOpen && !rejected ? text : '')
+      setInputError(stillOpen && rejected)
       if (stillOpen) {
         setFavourChange(null)
         setPortrait(neutralPortrait)
@@ -865,6 +654,19 @@ function App() {
    * @param {object|null} [endingToShow=ending] Ending data to display.
    * @returns {void}
    */
+  /**
+   * Add an ending's reward to the top bar (once), and keep it for future visits.
+   *
+   * @param {string} endingId The ending reached.
+   * @returns {void}
+   */
+  function earnReward(endingId) {
+    if (!endingId) return
+    const firstTime = saveReward(endingId)
+    setRewards((current) => (current.includes(endingId) ? current : [...current, endingId]))
+    if (firstTime) setNewRewards((recent) => (recent.includes(endingId) ? recent : [...recent, endingId]))
+  }
+
   function revealEnding(endingToShow = ending) {
     if (!endingToShow) return
     clearTimeout(endingTimer.current)
@@ -873,6 +675,7 @@ function App() {
     setEndingScreenOpen(true)
     setSpeech(endingToShow.speech)
     playEnding(endingToShow.id)
+    earnReward(endingToShow.id)
     setPortrait(endingPortraits[endingToShow.id] || neutralPortrait)
   }
 
@@ -896,20 +699,6 @@ function App() {
     submitMessage(text)
   }
 
-  /**
-   * Remove a cached conversation from browser local storage.
-   *
-   * @param {string} targetChapterId Chapter identifier.
-   * @param {string} targetChatId Conversation identifier.
-   * @returns {void}
-   */
-  function removeCachedChat(targetChapterId, targetChatId) {
-    try {
-      localStorage.removeItem(cacheKey(targetChapterId, targetChatId))
-    } catch {
-      // Ignore storage errors
-    }
-  }
 
   /**
    * Reset the active chapter view to a fresh introductory conversation.
@@ -944,10 +733,8 @@ function App() {
     if (!window.confirm(`Delete "${title}"? This cannot be undone.`)) return
 
     try {
-      const res = await fetch(`${API_BASE}/api/chats/${chapter.id}/${targetChatId}`, {
-        method: 'DELETE',
-      })
-      if (!res.ok) throw new Error('Delete failed')
+      const { ok } = await deleteChat(chapter.id, targetChatId)
+      if (!ok) throw new Error('Delete failed')
     } catch {
       setSpeech('Could not delete that conversation because the server could not be reached.')
       return
@@ -981,10 +768,8 @@ function App() {
     if (!confirmed) return
 
     try {
-      const res = await fetch(`${API_BASE}/api/chats/${chapter.id}`, {
-        method: 'DELETE',
-      })
-      if (!res.ok) throw new Error('Delete all failed')
+      const { ok } = await deleteAllChats(chapter.id)
+      if (!ok) throw new Error('Delete all failed')
     } catch {
       setSpeech('Could not delete conversations because the server could not be reached.')
       return
@@ -1092,27 +877,61 @@ function App() {
    *
    * @returns {Promise<void>}
    */
+  /**
+   * Clear my data (R-SEC-13, R-SEC-14): delete this player's chats and progress on the server and
+   * everything the game saved in this browser, then reload, so the next person to use a shared
+   * computer can't see what was asked and starts with the tutorial.
+   * Unlike Restart, this also removes ending rewards and settings.
+   *
+   * @returns {Promise<void>}
+   */
+  async function clearMyData() {
+    if (sending) return
+    const confirmed = window.confirm(
+      'Clear all your data?\n\n' +
+        'Use this when you have finished on a shared computer, such as at school. Your chats, ' +
+        'progress, ending rewards and settings will be deleted, so the next person starts fresh.\n\n' +
+        'To just play again and keep your rewards, use Restart instead.\n\n' +
+        'This cannot be undone.',
+    )
+    if (!confirmed) return
+
+    let serverCleared
+    try {
+      const { ok } = await resetProgress()
+      serverCleared = ok
+    } catch {
+      serverCleared = false
+    }
+    // This browser is cleared either way: that's what protects the next person at this computer
+    clearEverything()
+    if (!serverCleared) {
+      window.alert(
+        'Your chats were removed from this device, but the game server could not be reached to delete its copy. Please tell a member of staff.',
+      )
+    }
+    window.location.reload()
+  }
+
   async function restartChat() {
     if (sending) return
-    if (!window.confirm('Restart the story? Your chats, favour and chapter progress will be reset.')) return
+    if (
+      !window.confirm(
+        'Restart the story? Your chats, favour and chapter progress will be reset. ' +
+          'Your ending rewards are kept.',
+      )
+    )
+      return
 
     try {
-      const res = await fetch(`${API_BASE}/api/progress`, { method: 'DELETE' })
-      if (!res.ok) throw new Error(`Request failed with status ${res.status}`)
+      const { ok, status } = await resetProgress()
+      if (!ok) throw new Error(`Request failed with status ${status}`)
     } catch {
       setSpeech('The courier from the Forum could not be reached, so the story was not restarted.')
       return
     }
 
-    try {
-      Object.keys(localStorage)
-        .filter((key) => key.startsWith('augustus_chat_') || key.startsWith('augustus_active_chat_'))
-        .forEach((key) => localStorage.removeItem(key))
-      localStorage.removeItem(PROGRESS_KEY)
-      localStorage.removeItem(ANNALS_SEEN_KEY)
-    } catch {
-      // Ignore storage errors
-    }
+    clearSavedGame()
 
     setChapterIndex(0)
     setChatId(DEFAULT_CHAT_ID)
@@ -1188,208 +1007,57 @@ function App() {
 
   return (
     <div className="game-screen">
-      <header className="topbar">
-        <a className="wordmark" href="#conversation" aria-label="Augustus, return to conversation">
-          <span className="wordmark-mark" aria-hidden="true">A</span>
-          <span>ROMA <span className="wordmark-divider">/</span> AUGUSTUS</span>
-        </a>
-        <div className="mobile-panel-controls" aria-label="Conversation panels">
-          <button
-            type="button"
-            className="panel-toggle"
-            aria-expanded={chaptersOpen}
-            onClick={() => setChaptersOpen((open) => !open)}
-          >
-            {chaptersOpen ? 'Hide chapters' : 'Chapters'}
-          </button>
-          <button
-            type="button"
-            className="panel-toggle"
-            aria-expanded={chatLogOpen}
-            onClick={() => setChatLogOpen((open) => !open)}
-          >
-            {chatLogOpen ? 'Hide chat log' : 'Chat log'}
-          </button>
-        </div>
-        <div className="topbar-end">
-          <p className="topbar-caption">A day in the life of Rome’s first emperor</p>
-          <button
-            type="button"
-            className={`panel-toggle annals-button${newAnnalsIds.length > 0 ? ' has-new' : ''}`}
-            onClick={openAnnals}
-          >
-            Annals
-            <span className="annals-count">
-              {unlockedAnnalsIds.length}/{annalsEntries.length}
-            </span>
-            {newAnnalsIds.length > 0 && (
-              <span className="annals-new-dot">
-                <span className="sr-only">, {newAnnalsIds.length} new</span>
-              </span>
-            )}
-          </button>
-          <button
-            type="button"
-            className="panel-toggle sound-toggle"
-            aria-pressed={soundOn}
-            aria-label="Sound effects"
-            title={soundOn ? 'Sound on: click to mute' : 'Sound off: click to turn on'}
-            onClick={() => {
-              setMuted(soundOn)
-              setSoundOn(!soundOn)
-            }}
-          >
-            <span aria-hidden="true">{soundOn ? '🔊' : '🔇'}</span>
-          </button>
-          <button type="button" className="panel-toggle" data-tour="help" onClick={() => setTutorialOpen(true)}>
-            <span aria-hidden="true">?</span> How to play
-          </button>
-          {/* Always on screen, even when the chat log panel is closed (R-UI-07) */}
-          <button
-            type="button"
-            className="panel-toggle"
-            onClick={startNewConversation}
-            disabled={Boolean(ending)}
-          >
-            <span aria-hidden="true">+</span> New chat
-          </button>
-          <button type="button" className="panel-toggle" onClick={restartChat} disabled={sending}>
-            <span aria-hidden="true">↺</span> Restart
-          </button>
-        </div>
-      </header>
+      {/* While the ending covers the page, everything behind it is inert: Tab and screen readers
+          stay on the ending instead of reaching hidden buttons (R-ACC-07, R-ACC-08) */}
+      <div className="game-backdrop" inert={Boolean(ending && endingScreenOpen)}>
+      <TopBar
+        rewards={rewards}
+        newRewards={newRewards}
+        chaptersOpen={chaptersOpen}
+        chatLogOpen={chatLogOpen}
+        onToggleChapters={() => setChaptersOpen((open) => !open)}
+        onToggleChatLog={() => setChatLogOpen((open) => !open)}
+        annalsUnlockedCount={unlockedAnnalsIds.length}
+        annalsTotal={annalsEntries.length}
+        annalsNewCount={newAnnalsIds.length}
+        onOpenAnnals={openAnnals}
+        soundOn={soundOn}
+        onToggleSound={() => {
+          setMuted(soundOn)
+          setSoundOn(!soundOn)
+        }}
+        onOpenTutorial={() => setTutorialOpen(true)}
+        onNewChat={startNewConversation}
+        newChatDisabled={Boolean(ending)}
+        onRestart={restartChat}
+        restartDisabled={sending}
+      />
 
       <div
         className={`game-layout${chaptersOpen ? '' : ' chapters-collapsed'}${chatLogOpen ? '' : ' chat-collapsed'}`}
       >
-        <aside
-          id="chapter-select"
-          data-tour="chapters"
-          className={`side-panel chapter-panel ${chaptersOpen ? 'is-open' : ''}`}
-          aria-label="Chapter selection"
-        >
-          <div className="panel-heading">
-            <div>
-              <p className="eyebrow">YOUR JOURNEY</p>
-              <h2>Chapters</h2>
-            </div>
-            <button
-              type="button"
-              className="icon-toggle"
-              aria-label={chaptersOpen ? 'Hide chapters' : 'Show chapters'}
-              aria-expanded={chaptersOpen}
-              onClick={() => setChaptersOpen((open) => !open)}
-            >
-              {chaptersOpen ? '‹' : '›'}
-            </button>
-          </div>
-
-          <section className={`progress-card${chapterComplete ? ' is-complete' : ''}`}>
-            <div className="progress-header">
-              <div>
-                <p className="eyebrow">CHAPTER {chapter.numeral} PROGRESS</p>
-                <p className="progress-title">{chapter.title}</p>
-              </div>
-              <strong className="progress-percent">{chapterProgress}%</strong>
-            </div>
-            <div
-              className="progress-segments"
-              role="progressbar"
-              aria-label="Chapter progress"
-              aria-valuemin={0}
-              aria-valuemax={chapterLength}
-              aria-valuenow={progressCount}
-              aria-valuetext={`${progressCount} of ${chapterLength} questions`}
-            >
-              {Array.from({ length: chapterLength }, (_, index) => (
-                <span
-                  key={index}
-                  className={`progress-segment${index < progressCount ? ' is-filled' : ''}${
-                    index === progressCount ? ' is-next' : ''
-                  }`}
-                />
-              ))}
-            </div>
-            <p className="progress-caption">
-              {chapterComplete
-                ? 'Chapter complete'
-                : `${progressCount} of ${chapterLength} ${isFinalChapter ? 'final ' : ''}questions · ${
-                    chapterLength - progressCount
-                  } to go`}
-            </p>
-          </section>
-
-          {chaptersOpen && (
-            <>
-              <nav className="chapter-navigation" aria-label="Chapters">
-                <p className="eyebrow">THE STORY</p>
-                <ol className="chapter-list">
-                  {chapters.map((item, index) => {
-                    const isCurrent = index === chapterIndex
-                    const isSkipped = skippedChapters.includes(index)
-                    const isLocked = !unlockedChapters.includes(index)
-                    const isDone = !isLocked && index < furthestChapterIndex
-                    const isInProgress = index === furthestChapterIndex && !isCurrent
-                    const rowClass = `chapter-link${isCurrent ? ' is-current' : ''}${isDone ? ' is-done' : ''}${
-                      isLocked ? ' is-locked' : ''
-                    }${isSkipped ? ' is-skipped' : ''}`
-                    const rowContent = (
-                      <>
-                        <span className="chapter-number">{item.numeral}</span>
-                        <span className="chapter-text">
-                          <strong>{item.title}</strong>
-                          <small>
-                            {isSkipped
-                              ? 'Closed to you: Augustus was not won over'
-                              : isLocked
-                                ? `Complete Chapter ${chapters[index - 1].numeral}${
-                                    item.minFavour ? ` with ${item.minFavour}% favour` : ''
-                                  }`
-                                : item.tagline}
-                          </small>
-                        </span>
-                        {isCurrent && <span className="chapter-status" aria-label="Current chapter">●</span>}
-                        {isDone && !isCurrent && (
-                          <span className="chapter-status is-done" aria-label="Completed">✓</span>
-                        )}
-                        {isInProgress && <span className="chapter-status" aria-label="In progress">○</span>}
-                        {isLocked && !isSkipped && <span className="lock-icon" aria-label="Locked">⌑</span>}
-                        {isSkipped && <span className="lock-icon" aria-label="Closed">✕</span>}
-                      </>
-                    )
-                    return (
-                      <li key={item.id}>
-                        {isLocked ? (
-                          <div className={rowClass} aria-disabled="true">
-                            {rowContent}
-                          </div>
-                        ) : (
-                          <button
-                            type="button"
-                            className={rowClass}
-                            onClick={() => goToChapter(index)}
-                            aria-current={isCurrent ? 'page' : undefined}
-                            disabled={isCurrent || Boolean(transition)}
-                            title={isCurrent ? undefined : `Go to Chapter ${item.numeral}`}
-                          >
-                            {rowContent}
-                          </button>
-                        )}
-                      </li>
-                    )
-                  })}
-                </ol>
-              </nav>
-              <p className="panel-footnote">Your choices shape the fate of Rome.</p>
-            </>
-          )}
-        </aside>
+        <ChapterPanel
+          open={chaptersOpen}
+          onToggle={() => setChaptersOpen((open) => !open)}
+          chapter={chapter}
+          chapterIndex={chapterIndex}
+          unlockedChapters={unlockedChapters}
+          skippedChapters={skippedChapters}
+          furthestChapterIndex={furthestChapterIndex}
+          progressCount={progressCount}
+          chapterLength={chapterLength}
+          chapterProgress={chapterProgress}
+          chapterComplete={chapterComplete}
+          isFinalChapter={isFinalChapter}
+          transition={transition}
+          onGoToChapter={goToChapter}
+        />
 
         <main id="conversation" className="conversation">
           <div className="story-heading">
             <div>
               <p className="eyebrow">
-                CHAPTER {chapter.numeral} <span>·</span> {chapter.title.toUpperCase()}
+                CHAPTER {chapter.numeral} <span aria-hidden="true">·</span> {chapter.title.toUpperCase()}
               </p>
               <h1>{chapter.tagline}</h1>
             </div>
@@ -1403,24 +1071,17 @@ function App() {
               <span className="scene-label">{chapter.location}</span>
             </section>
 
-            <aside className="favour-pillar" data-tour="favour" aria-label={`Favour: ${favour}%, rank ${currentRank.name}`}>
-              <strong className="favour-value">{favour}%</strong>
-              <span
-                className={`favour-badge ${
-                  favourChange === null ? 'is-empty' : favourChange > 0 ? 'is-positive' : 'is-negative'
-                }`}
-                aria-hidden={favourChange === null}
-              >
-                {favourChange === null ? '0' : `${favourChange > 0 ? '+' : ''}${favourChange}`}
-              </span>
-              <FavourPillar favour={favour} enemyThreshold={ENEMY_THRESHOLD} />
-              <p className="eyebrow favour-label">FAVOUR</p>
-              <p className={`favour-rank${currentRank.name === 'Enemy' ? ' is-enemy' : ''}`}>{currentRank.name}</p>
-              {nextRank && <p className="favour-next">Next: {nextRank.name} at {nextRank.min}%</p>}
-            </aside>
+            <FavourPanel
+              favour={favour}
+              favourChange={favourChange}
+              currentRank={currentRank}
+              nextRank={nextRank}
+            />
           </div>
 
-          <section className="speech-card" aria-live="polite">
+          {/* Not a live region itself: the letter-by-letter typing confuses screen readers, so the
+              reply is read out once by the announcer at the end of the page instead */}
+          <section className="speech-card" aria-label="Augustus' latest words">
             <div className="speaker-seal" aria-hidden="true">A</div>
             <div className="speech-body">
               <div className="speech-header">
@@ -1474,7 +1135,7 @@ function App() {
             >
               {errorMessage && (
                 <div className="error-banner" role="alert">
-                  <span>{errorMessage}</span>
+                  <span id="reply-error">{errorMessage}</span>
                   <div className="error-actions">
                     {failedMessage && (
                       <button
@@ -1538,9 +1199,28 @@ function App() {
                 <p className="eyebrow">WHAT WILL YOU SAY?</p>
                 {/* A short reminder of how to play, always on screen (R-UI-05) */}
                 <p className="reply-hint" id="reply-hint">
-                  Pick a question or type your own. Each answer can raise or lower his favour.
+                  Pick a question{shortcutsOn ? ' (or press 1 or 2)' : ''} or type your own. Each
+                  answer can raise or lower his favour.
                   Do not include personal or sensitive information. Conversations are saved.
+                  {shortcutsOn && (
+                    <span className="sr-only">
+                      {' '}Screen reader users: the 1 and 2 keys work in focus mode (NVDA+Space or
+                      VoiceOver keys off), or Tab to a question and press Enter.
+                    </span>
+                  )}
                 </p>
+                {/* Single-key shortcuts can be switched off (WCAG 2.1.4), e.g. for speech input */}
+                <button
+                  type="button"
+                  className="shortcut-toggle"
+                  aria-pressed={shortcutsOn}
+                  onClick={() => {
+                    setShortcutsOn(!shortcutsOn)
+                    writeStored(SHORTCUTS_OFF_KEY, shortcutsOn)
+                  }}
+                >
+                  1/2 keys: {shortcutsOn ? 'on' : 'off'}
+                </button>
               </div>
               <form className="custom-reply" onSubmit={sendCustomReply}>
                 <label className="sr-only" htmlFor="custom-reply-input">Ask Augustus anything</label>
@@ -1549,15 +1229,20 @@ function App() {
                   type="text"
                   maxLength={2000}
                   placeholder="Ask Augustus anything…"
-                  aria-describedby="reply-hint"
+                  // A rejected message is marked invalid, with the reason read out alongside it (R-ACC-20)
+                  aria-invalid={inputError || undefined}
+                  aria-describedby={inputError && errorMessage ? 'reply-error reply-hint' : 'reply-hint'}
                   value={reply}
-                  onChange={(event) => setReply(event.target.value)}
+                  onChange={(event) => {
+                    setReply(event.target.value)
+                    setInputError(false)
+                  }}
                 />
                 <button type="submit" disabled={!reply.trim() || sending}>
                   {sendingHere ? 'Sending…' : sending ? 'Waiting…' : <>Send <span aria-hidden="true">↗</span></>}
                 </button>
               </form>
-              <div className="suggested-replies">
+              <div className="suggested-replies" data-shortcuts={shortcutsOn ? 'on' : 'off'}>
                 {shownReplies.map(({ text, asked }, index) => (
                   <button
                     key={text}
@@ -1565,8 +1250,9 @@ function App() {
                     className={asked ? 'is-asked' : undefined}
                     disabled={sending}
                     onClick={() => chooseReply(text)}
+                    aria-keyshortcuts={shortcutsOn ? String(index + 1) : undefined}
                   >
-                    <span className="reply-key">{index + 1}</span>
+                    <span className="reply-key" aria-hidden="true">{index + 1}</span>
                     <span className="reply-text">{text}</span>
                     {asked && <span className="reply-asked">✓ Asked</span>}
                     <span className="reply-arrow" aria-hidden="true">↗</span>
@@ -1577,261 +1263,55 @@ function App() {
           )}
         </main>
 
-        <aside
-          id="chat-log"
-          data-tour="chat-log"
-          className={`side-panel chat-panel ${chatLogOpen ? 'is-open' : ''}`}
-          aria-label="Chat log"
-        >
-          <div className="panel-heading">
-            <div>
-              <p className="eyebrow">THE CONVERSATION</p>
-              <h2>Chat log</h2>
-            </div>
-            <button
-              type="button"
-              className="icon-toggle"
-              aria-label={chatLogOpen ? 'Hide chat log' : 'Show chat log'}
-              aria-expanded={chatLogOpen}
-              onClick={() => setChatLogOpen((open) => !open)}
-            >
-              {chatLogOpen ? '›' : '‹'}
-            </button>
-          </div>
-          {chatLogOpen && (
-            <>
-              <div className="chat-sessions">
-                <div className="chat-sessions-header">
-                  <button
-                    type="button"
-                    className="panel-toggle"
-                    aria-expanded={chatsListOpen}
-                    onClick={() => setChatsListOpen((open) => !open)}
-                  >
-                    {chatsListOpen ? '▾ Saved chats' : '▸ Saved chats'}
-                  </button>
-                  <div className="chat-sessions-actions">
-                    {savedChats.length > 0 && (
-                      <button
-                        type="button"
-                        className="panel-toggle danger-toggle"
-                        onClick={deleteAllConversations}
-                        disabled={sending}
-                      >
-                        Delete all
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      className="panel-toggle"
-                      onClick={startNewConversation}
-                      disabled={Boolean(ending)}
-                    >
-                      + New chat
-                    </button>
-                  </div>
-                </div>
+        <ChatLogPanel
+          open={chatLogOpen}
+          onToggle={() => setChatLogOpen((open) => !open)}
+          chatsListOpen={chatsListOpen}
+          onToggleChatsList={() => setChatsListOpen((open) => !open)}
+          savedChats={savedChats}
+          chatId={chatId}
+          sending={sending}
+          newChatDisabled={Boolean(ending)}
+          onDeleteAll={deleteAllConversations}
+          onNewChat={startNewConversation}
+          onOpenChat={openConversation}
+          onDeleteChat={deleteConversation}
+          chatExchanges={chatExchanges}
+          historyRef={chatHistoryRef}
+          onOpenPrivacy={() => setPrivacyOpen(true)}
+          onClearData={clearMyData}
+        />
+      </div>
+      </div>
 
-                {chatsListOpen && savedChats.length > 0 && (
-                  <ul className="saved-chat-list" aria-label="Previous conversations">
-                    {savedChats.map((item) => {
-                      const isActive = item.chatId === chatId
-                      return (
-                        <li
-                          key={item.chatId}
-                          className={`saved-chat-row${isActive ? ' is-active' : ''}`}
-                        >
-                          <button
-                            type="button"
-                            className="saved-chat-item"
-                            aria-current={isActive ? 'true' : undefined}
-                            onClick={() => openConversation(item.chatId)}
-                          >
-                            <span className="saved-chat-title">{item.title}</span>
-                            <small className="saved-chat-meta">
-                              Favour {item.favour}% · {item.messageCount} msgs
-                            </small>
-                          </button>
-                          <button
-                            type="button"
-                            className="delete-chat-btn"
-                            aria-label={`Delete conversation: ${item.title}`}
-                            title="Delete conversation"
-                            disabled={sending}
-                            onClick={(event) => deleteConversation(item.chatId, event)}
-                          >
-                            ×
-                          </button>
-                        </li>
-                      )
-                    })}
-                  </ul>
-                )}
-              </div>
-
-              <ol className="chat-history" ref={chatHistoryRef}>
-                {chatExchanges.map((exchange, index) => (
-                  <li
-                    key={exchange.key}
-                    className={`chat-exchange${index === 0 ? ' is-latest' : ''}`}
-                  >
-                    <p className="chat-exchange-label">
-                      {exchange.answer?.ending
-                        ? 'The end'
-                        : exchange.number
-                          ? `Question ${exchange.number}`
-                          : 'Opening'}
-                      {index === 0 && exchange.number > 0 && (
-                        <span className="chat-latest-tag">Latest</span>
-                      )}
-                    </p>
-                    {exchange.question && (
-                      <p className="chat-bubble from-player">
-                        <span className="sr-only">You: </span>
-                        {exchange.question.text}
-                      </p>
-                    )}
-                    {exchange.answer && (
-                      <div className="chat-answer">
-                        <span className="chat-seal" aria-hidden="true">A</span>
-                        <p className="chat-bubble from-augustus">
-                          <span className="sr-only">Augustus: </span>
-                          {exchange.answer.text}
-                          {typeof exchange.answer.favourChange === 'number' &&
-                            exchange.answer.favourChange !== 0 && (
-                              <span
-                                className={`chat-favour ${
-                                  exchange.answer.favourChange > 0 ? 'is-positive' : 'is-negative'
-                                }`}
-                              >
-                                {exchange.answer.favourChange > 0 ? '+' : ''}
-                                {exchange.answer.favourChange} favour
-                              </span>
-                            )}
-                        </p>
-                      </div>
-                    )}
-                  </li>
-                ))}
-              </ol>
-              <p className="panel-footnote">
-                <p>Every word is remembered.</p>
-                {' '}
-                <button
-                  type="button"
-                  className="panel-toggle"
-                  onClick={() => setPrivacyOpen(true)}
-                >
-                  Privacy notice
-                </button>
-              </p>
-            </>
-          )}
-        </aside>
+      {/* Screen reader announcements (see announce). Outside the page content so it's still read
+          while the ending screen makes the rest of the page inert. */}
+      <div className="sr-only" role="status" aria-live="polite" aria-atomic="true">
+        {announcement}
       </div>
 
       {ending && endingScreenOpen && (
-        <div
-          className={`ending-screen is-${ending.id}`}
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="ending-title"
-        >
-          <div className="ending-stage">
-            <div className="ending-scene">
-              <img className="ending-background" src={chapter.background} alt="" />
-              {ending.id === 'exile' && (
-                <>
-                  <img className="ending-guard is-left" src={guardSpear} alt="A Roman guard holding a spear" />
-                  <img className="ending-guard is-right" src={guardSword} alt="A Roman guard holding a sword" />
-                </>
-              )}
-              <img
-                className="ending-portrait"
-                src={(endingPortraits[ending.id] || neutralPortrait).src}
-                alt={(endingPortraits[ending.id] || neutralPortrait).alt}
-              />
-              {/* "Take this coin with my face on it" */}
-              {ending.id === 'citizen' && (
-                <RomanCoin
-                  metal="gold"
-                  size={132}
-                  className="ending-coin"
-                  label="The gold coin Augustus gives you, bearing his head and the words CAESAR AVGVSTVS DIVI F PATER PATRIAE"
-                />
-              )}
-              <span className="scene-label">{chapter.location}</span>
-            </div>
-
-            <div className="ending-text">
-              <p className="ending-eyebrow">THE END</p>
-              <h2 id="ending-title" className="ending-title">
-                {ending.title}
-              </h2>
-              <span className="chapter-transition-rule" aria-hidden="true" />
-              <TypewriterText
-                key={ending.speech}
-                className="ending-speech"
-                text={ending.speech}
-                onLetter={playVoiceBlip}
-              />
-              <p className="ending-standing">
-                You leave Augustus with {favour}% favour, as a {currentRank.name}.
-              </p>
-              <div className="ending-actions">
-                <button
-                  type="button"
-                  className="ending-button"
-                  onClick={() => setEndingScreenOpen(false)}
-                >
-                  Look back on the day
-                </button>
-                <button type="button" className="ending-button is-primary" onClick={restartChat}>
-                  <span aria-hidden="true">↺</span> Begin again
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
+        <EndingScreen
+          ending={ending}
+          chapter={chapter}
+          favour={favour}
+          rankName={currentRank.name}
+          firstTime={newRewards.includes(ending.id)}
+          onLookBack={() => setEndingScreenOpen(false)}
+          onRestart={restartChat}
+        />
       )}
 
-      {transition && (
-        <div className="chapter-transition" role="status" aria-live="assertive">
-          <div className="chapter-transition-card">
-            <p className="chapter-transition-eyebrow">CHAPTER {transition.numeral}</p>
-            <h2 className="chapter-transition-title">{transition.title}</h2>
-            <span className="chapter-transition-rule" aria-hidden="true" />
-            <p className="chapter-transition-tagline">{transition.tagline}</p>
-          </div>
-        </div>
-      )}
+      {transition && <ChapterTransition chapter={transition} />}
       {tutorialOpen && <Tutorial onClose={closeTutorial} />}
-      {/* Always in the page so screen readers announce it when it fills in */}
-      <div className="annals-toast-region" role="status" aria-live="polite">
-        {annalsToast && (
-          <div className="annals-toast">
-            <RomanCoin metal="gold" size={34} />
-            <div className="annals-toast-text">
-              <p className="annals-toast-eyebrow">New in the Annals</p>
-              <p className="annals-toast-title">{annalsToast.titles.join(', ')}</p>
-            </div>
-            <button type="button" className="tutorial-next" onClick={openAnnals}>
-              Read
-            </button>
-            <button
-              type="button"
-              className="annals-toast-close"
-              aria-label="Dismiss"
-              onClick={() => {
-                clearTimeout(annalsToastTimer.current)
-                setAnnalsToast(null)
-              }}
-            >
-              ×
-            </button>
-          </div>
-        )}
-      </div>
+      <AnnalsToast
+        toast={annalsToast}
+        onRead={openAnnals}
+        onDismiss={() => {
+          clearTimeout(annalsToastTimer.current)
+          setAnnalsToast(null)
+        }}
+      />
 
       {annalsNewIds && (
         <Annals

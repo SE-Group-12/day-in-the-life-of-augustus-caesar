@@ -37,7 +37,9 @@ const corsOptions = {
   },
 
   methods: ['GET', 'POST', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type'],
+  // Authorization carries the staff page's password (see adminAuth.js);
+  // X-Visitor-Id says which browser's story a request is about (see utils/visitor.js)
+  allowedHeaders: ['Content-Type', 'Authorization', 'X-Visitor-Id'],
   credentials: false,
 };
 

@@ -18,6 +18,24 @@ const PAUSES = {
   '—': 140,
 }
 
+// The longest a line takes to type (ms). Long answers type faster so the whole reply is always on
+// screen within about 3.5 seconds (R-PR-01 allows 5 seconds from sending, including the server).
+const MAX_DURATION = 3500
+
+// How long a pause to leave before the letter at this position
+const pauseBefore = (text, index) => {
+  const previous = text[index - 1]
+  // Only pause after punctuation that ends a word, not inside things like "3.5"
+  return PAUSES[previous] && text[index] === ' ' ? PAUSES[previous] : 0
+}
+
+// How much to speed typing up so the line fits in maxDuration (1 = normal speed)
+function speedFor(text, maxDuration) {
+  let total = 0
+  for (let index = 1; index <= text.length; index += 1) total += LETTER_DELAY + pauseBefore(text, index)
+  return total > maxDuration ? maxDuration / total : 1
+}
+
 /**
  * Determine whether the user has enabled reduced-motion preferences.
  *
@@ -34,9 +52,10 @@ const prefersReducedMotion = () =>
  * @param {string} [props.className=''] Optional CSS class names.
  * @param {() => void} [props.onDone] Callback invoked after the text is complete.
  * @param {(letter: string) => void} [props.onLetter] Callback invoked for each typed non-space character.
+ * @param {number} [props.maxDuration=3500] The longest the line may take to type, in ms.
  * @returns {import('react').JSX.Element} The rendered dialogue paragraph.
  */
-function TypewriterText({ text, className, onDone, onLetter }) {
+function TypewriterText({ text, className, onDone, onLetter, maxDuration = MAX_DURATION }) {
   const [shown, setShown] = useState(() => (prefersReducedMotion() ? text.length : 0))
   const done = shown >= text.length
 
@@ -53,15 +72,13 @@ function TypewriterText({ text, className, onDone, onLetter }) {
 
   useEffect(() => {
     if (done) return undefined
-    const previous = text[shown - 1]
-    // Only pause after punctuation that ends a word, not inside things like "3.5"
-    const pause = PAUSES[previous] && text[shown] === ' ' ? PAUSES[previous] : 0
+    const delay = (LETTER_DELAY + pauseBefore(text, shown)) * speedFor(text, maxDuration)
     const timer = setTimeout(() => {
       if (text[shown] && text[shown].trim()) onLetterRef.current?.(text[shown])
       setShown((count) => count + 1)
-    }, LETTER_DELAY + pause)
+    }, delay)
     return () => clearTimeout(timer)
-  }, [shown, done, text])
+  }, [shown, done, text, maxDuration])
 
   return (
     <p

@@ -26,6 +26,17 @@
  */
 const annalsEntries = [
   {
+    id: 'family',
+    title: 'Early life',
+    date: '63–45 BC',
+    hint: 'Ask him about his family or how he came to know Julius Caesar.',
+    unlockedBy: ['q-family', 'q-young-caesar'],
+    paragraphs: [
+      'Gaius Octavius was born in Rome on 23 September 63 BC. His father, also Gaius Octavius, came from a wealthy family of Velitrae and was the first of them to enter the Senate. He died when his son was four.',
+      'His mother, Atia, was the niece of Julius Caesar. At twelve the boy gave the funeral speech for his grandmother Julia, Caesar’s sister, and in 45 BC, aged seventeen and barely recovered from illness, he followed Caesar to Spain, surviving a shipwreck on the way.',
+    ],
+  },
+  {
     id: 'name',
     title: 'From Octavius to Augustus',
     date: '63–27 BC',
@@ -148,11 +159,27 @@ const annalsEntries = [
     ],
   },
   {
+    id: 'army',
+    title: 'Wars and the army',
+    date: '29 BC – AD 14',
+    hint: 'Ask him which lands he conquered, or how he ran the army.',
+    unlockedBy: ['q2-campaigns', 'q2-army', 'q2-standards'],
+    paragraphs: [
+      'Augustus added huge territories to the empire: Egypt, north-west Spain, the Alpine lands and the provinces along the Danube. His stepsons Tiberius and Drusus led many of the later campaigns.',
+      'He turned the legions into a permanent, professional army stationed on the frontiers, with fixed terms of service and pay, and a treasury to give veterans their reward.',
+    ],
+    points: [
+      'He fought in Spain himself against the Cantabrians, from 26 BC.',
+      'In 20 BC the Parthians handed back the standards captured from Crassus, after an agreement rather than a battle.',
+      'The Praetorian Guard, his own bodyguard, was based in and around Rome.',
+    ],
+  },
+  {
     id: 'marble',
     title: 'A city of marble',
     date: '28 BC – AD 14',
     hint: 'Ask him how he rebuilt Rome.',
-    unlockedBy: ['q-rebuild', 'ambition', 'people', 'q-slums', 'q-proud'],
+    unlockedBy: ['q-rebuild', 'ambition', 'people', 'q-slums', 'q-proud', 'q4-city'],
     paragraphs: [
       'The historian Suetonius records his boast that he found Rome a city of brick and left it a city of marble.',
     ],
@@ -160,6 +187,17 @@ const annalsEntries = [
       'He restored 82 temples in a single year, 28 BC.',
       'He built a new Forum of Augustus, finished in 2 BC.',
       'He divided Rome into 14 districts and created a fire brigade, the vigiles, in AD 6.',
+    ],
+  },
+  {
+    id: 'reforms',
+    title: 'Laws and the gods',
+    date: '18 BC – AD 9',
+    hint: 'Ask him about his laws on marriage, or about religion.',
+    unlockedBy: ['q4-laws', 'q4-religion', 'q4-divine', 'q4-ara-pacis'],
+    paragraphs: [
+      'Augustus presented himself as the restorer of old Roman values. His laws of 18 BC and AD 9 rewarded marriage and children and made adultery a crime. They were unpopular, and historians doubt they had much effect.',
+      'He rebuilt temples, revived old priesthoods and festivals, and in 12 BC became pontifex maximus, Rome’s chief priest. The Altar of Augustan Peace, voted by the Senate in 13 BC, can still be seen in Rome, rebuilt from its surviving pieces.',
     ],
   },
   {
@@ -240,7 +278,7 @@ const annalsEntries = [
     title: 'His legacy',
     date: 'AD 14',
     hint: 'Ask him about his greatest achievement or how Rome will remember him.',
-    unlockedBy: ['q4-achievement', 'q4-res-gestae', 'q4-august'],
+    unlockedBy: ['q4-achievement', 'q4-res-gestae', 'q4-august', 'q4-remembered', 'q4-after'],
     paragraphs: [
       'Augustus died at Nola on 19 August AD 14, aged 75, and the Senate declared him a god.',
     ],

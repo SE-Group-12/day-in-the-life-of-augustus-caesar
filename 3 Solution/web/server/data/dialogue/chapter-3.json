@@ -117,7 +117,8 @@
       "responses": {
         "mid": {
           "reply": "My wife of fifty years and my wisest counsellor. For important matters, I write down what I wish to say to her first, so I say it well.",
-          "favourChange": 5
+          "favourChange": 5,
+          "source": "Suetonius, Life of Augustus, 84 and 99"
         }
       }
     },
@@ -136,7 +137,8 @@
       "responses": {
         "mid": {
           "reply": "She was married to another man and carrying his child when I met her. He stepped aside. Some still whisper about it, but I have never regretted it.",
-          "favourChange": 5
+          "favourChange": 5,
+          "source": "Suetonius, Life of Augustus, 62; Cassius Dio, Roman History, 48.44"
         }
       }
     },
@@ -156,7 +158,8 @@
       "responses": {
         "mid": {
           "reply": "My grandsons, Gaius and Lucius. I adopted them as my sons and taught them to read and swim myself.",
-          "favourChange": 5
+          "favourChange": 5,
+          "source": "Suetonius, Life of Augustus, 64"
         }
       }
     },
@@ -174,7 +177,8 @@
       "responses": {
         "mid": {
           "reply": "Lucius fell ill in Massilia. Gaius died of a wound in the East. Within two years both were gone. Fortune gave me everything but heirs.",
-          "favourChange": 5
+          "favourChange": 5,
+          "source": "Suetonius, Life of Augustus, 65; Velleius Paterculus, Roman History, 2.102"
         }
       }
     },
@@ -192,7 +196,8 @@
       "responses": {
         "mid": {
           "reply": "My sister's son, married to my daughter. He was nineteen when fever took him. When Virgil read his verses on Marcellus aloud, my sister fainted.",
-          "favourChange": 5
+          "favourChange": 5,
+          "source": "Virgil, Aeneid, 6.860–886; Donatus, Life of Virgil, 32"
         }
       }
     },
@@ -211,7 +216,8 @@
       "responses": {
         "mid": {
           "reply": "He is a proven general and Livia's son. Rome needs a steady hand, not a charming one.",
-          "favourChange": 5
+          "favourChange": 5,
+          "source": "Suetonius, Life of Tiberius, 21; Velleius Paterculus, Roman History, 2.103"
         }
       }
     },
@@ -232,7 +238,8 @@
       "responses": {
         "mid": {
           "reply": "I spoke at his funeral and laid him in my own tomb. Rome lost a general. I lost a brother in all but blood.",
-          "favourChange": 5
+          "favourChange": 5,
+          "source": "Cassius Dio, Roman History, 54.28"
         }
       }
     },
@@ -257,7 +264,8 @@
       "responses": {
         "mid": {
           "reply": "Once, I was so ill that I handed my signet ring to Agrippa. My doctor saved me with cold baths, of all things.",
-          "favourChange": 5
+          "favourChange": 5,
+          "source": "Suetonius, Life of Augustus, 81; Cassius Dio, Roman History, 53.30"
         }
       }
     },
@@ -280,7 +288,8 @@
       "responses": {
         "mid": {
           "reply": "I play dice, and I'm not ashamed of it. I even give my dinner guests money to bet with.",
-          "favourChange": 5
+          "favourChange": 5,
+          "source": "Suetonius, Life of Augustus, 71"
         }
       }
     },
@@ -302,7 +311,8 @@
       "responses": {
         "mid": {
           "reply": "Every letter, petition and plot lands on my desk. Men who smiled at me in the Senate have plotted my death.",
-          "favourChange": 5
+          "favourChange": 5,
+          "source": "Suetonius, Life of Augustus, 19"
         }
       }
     },
@@ -323,7 +333,9 @@
       "responses": {
         "mid": {
           "reply": "Choose your words. Her husband gave her away at our wedding himself.",
-          "favourChange": -5
+          "favourChange": -5,
+          "source": "Cassius Dio, Roman History, 48.44; Tacitus, Annals, 1.10",
+          "note": "Dio says her husband gave her away at the wedding. Tacitus, hostile to Augustus, says she was taken from her husband."
         }
       }
     },
@@ -343,7 +355,9 @@
       "responses": {
         "mid": {
           "reply": "Livia advises. I decide. Repeat that gossip outside these walls and see where it gets you.",
-          "favourChange": -5
+          "favourChange": -5,
+          "source": "Tacitus, Annals, 1.3 and 1.10",
+          "note": "Tacitus says Livia had great hold over the old Augustus. How much she really shaped his decisions is disputed."
         }
       }
     },
@@ -365,7 +379,9 @@
       "responses": {
         "mid": {
           "reply": "Slander from jealous mouths. Speak of my wife that way again and this conversation is over.",
-          "favourChange": -5
+          "favourChange": -5,
+          "source": "Tacitus, Annals, 1.3",
+          "note": "Tacitus only repeats a rumour that Livia was behind the deaths of Gaius and Lucius. There is no evidence for it, and most historians doubt it."
         }
       }
     },
@@ -384,7 +400,8 @@
       "responses": {
         "mid": {
           "reply": "He was not my first choice. He is my choice. That is all Rome needs to know.",
-          "favourChange": -5
+          "favourChange": -5,
+          "source": "Suetonius, Life of Tiberius, 21; Tacitus, Annals, 1.3"
         }
       }
     },
@@ -402,7 +419,8 @@
       "responses": {
         "mid": {
           "reply": "Vipsania was a good wife, but Rome needed him married to Julia. Duty comes before love, for him as for me.",
-          "favourChange": -5
+          "favourChange": -5,
+          "source": "Suetonius, Life of Tiberius, 7"
         }
       }
     },
@@ -423,7 +441,9 @@
       "responses": {
         "mid": {
           "reply": "He sulked like a child when I favoured my grandsons. A Roman does not abandon his post.",
-          "favourChange": -5
+          "favourChange": -5,
+          "source": "Suetonius, Life of Tiberius, 10–11",
+          "note": "Suetonius gives several possible reasons why Tiberius left for Rhodes. Nobody knows for sure which was true."
         }
       }
     },
@@ -443,7 +463,9 @@
       "responses": {
         "mid": {
           "reply": "He was violent and unfit to rule. I will not hand Rome to a brute, even one of my own blood.",
-          "favourChange": -5
+          "favourChange": -5,
+          "source": "Suetonius, Life of Augustus, 65; Tacitus, Annals, 1.3–1.6",
+          "note": "The sources call Postumus brutish, but whether he was truly unfit or the victim of plotting at court is debated."
         }
       }
     },
@@ -462,7 +484,8 @@
       "responses": {
         "mid": {
           "reply": "Agrippa deserved the highest honour I could give. That it also secured Rome's future was wisdom, not cruelty.",
-          "favourChange": -5
+          "favourChange": -5,
+          "source": "Suetonius, Life of Augustus, 63; Cassius Dio, Roman History, 54.6"
         }
       }
     },
@@ -483,7 +506,8 @@
       "responses": {
         "mid": {
           "reply": "Lightning once killed the slave carrying a torch in front of me. You would be careful too.",
-          "favourChange": -5
+          "favourChange": -5,
+          "source": "Suetonius, Life of Augustus, 29 and 90"
         }
       }
     },
@@ -503,7 +527,9 @@
       "responses": {
         "mid": {
           "reply": "I did, and the Senate begged me to stay. Would you have Rome fall back into civil war?",
-          "favourChange": -5
+          "favourChange": -5,
+          "source": "Res Gestae Divi Augusti, 34; Cassius Dio, Roman History, 53.3–11; Suetonius, Life of Augustus, 28",
+          "note": "Whether Augustus really meant to give up power, or staged the offer so the Senate would beg him to stay, is disputed."
         }
       }
     }
@@ -511,18 +537,15 @@
   "fallbacks": {
     "low": {
       "reply": "Speak plainly, or waste no more of the Princeps' time.",
-      "favourChange": -2,
-      "source": "Suetonius, Life of Augustus, 51"
+      "favourChange": -2
     },
     "mid": {
       "reply": "An interesting question. In Rome, every answer carries a consequence.",
-      "favourChange": 0,
-      "source": "Cassius Dio, Roman History, 53.11"
+      "favourChange": 0
     },
     "high": {
       "reply": "Even when your words stray from statecraft, I value your candour. What else weighs on your mind?",
-      "favourChange": 1,
-      "source": "Suetonius, Life of Augustus, 53"
+      "favourChange": 1
     }
   }
 }
