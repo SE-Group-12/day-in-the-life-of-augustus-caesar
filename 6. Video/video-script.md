@@ -1,104 +1,181 @@
-# Video Script: Day in the Life of Augustus Caesar
+1. # Day in the Life of Augustus Caesar
 
-**Suggested runtime:** approximately 6½–7 minutes, including the on-screen interactions. This is a working target, not an assignment limit; check the brief and shorten or extend it to fit.
+## Video Script
 
-**Narration:** Record this in your own voice or with a team member. The Week 11 video guidance explicitly says not to use AI-generated audio.
+### 1. Introduction <small>(0:00–0:15)</small>
 
-## Introduction — 0:00–0:20
+**Show**
 
-**Show:** A brief project title, then the chatbot’s opening screen.
+- A short title card
+- The opening screen
 
-**Voiceover:**
+**Say**
 
-> “This is *Day in the Life of Augustus Caesar*, an interactive historical chatbot that invites users to explore Roman history through a conversation with Augustus. I’ll introduce how we developed the requirements, who we designed for, and how the experience works.”
+> “This is *Day in the Life of Augustus Caesar*, a historical chatbot where visitors spend a day in AD 12 talking with Rome's first emperor. I'll cover who it's for, how it's built, and how it works.”
 
-## Early research and requirements — 0:20–1:15
+### 2. Personas and Context of Use <small>(0:15–0:45)</small>
 
-**Show:** A simple title card or brief overview graphic, then the opening screen. Keep the video focused on the project; do not use unrelated footage.
+**Show**
 
-**Voiceover:**
+- The opening scene
 
-> “Before development, we gathered requirements through stakeholder and user research, research into existing solutions, and project risk analysis. We identified useful features in existing history chat experiences, including suggested starter questions, an introduction to the historical figure, a visual character and saved conversation history. We also considered risks such as historical accuracy, privacy, accessibility and reliability. We then developed personas to represent our intended users. From their needs, we wrote user stories describing what users should be able to do, and derived acceptance criteria from those stories so the team could check when each requirement was met.”
+**Say**
 
-## Personas and design — 1:15–1:50
+> “We designed for three personas: a history teacher who wants students learning actively, a museum visitor using a shared tablet without help, and an enthusiast who wants to explore freely and revisit answers. Their needs became user stories, acceptance criteria and over a hundred numbered requirements. That shaped the guided start, the short in-character answers, and the ways to review and clear a conversation.”
 
-**Show:** The “How to play” tour. Briefly show the question suggestions, chapters, favour indicator and chat log.
+### 3. Architecture and Running Locally <small>(0:45–1:20)</small>
 
-**Voiceover:**
+**Show**
 
-> “Our personas represent three settings and needs. A history teacher wants students to learn actively. Museum visitors need an intuitive experience they can use independently, including on a shared tablet. A history enthusiast wants to explore topics freely and revisit earlier answers. The guided tour, prompts, chapter structure and chat history respond to those needs.”
+- The architecture diagram from the report
+- The two running terminals
+- The app loading
 
-## Running locally and getting started — 1:50–2:20
+**Say**
 
-**Show:** The app open in a local browser. Step through the tutorial’s question, favour, chapters and chat-log highlights. Keep this brief.
+> “A React frontend, built with Vite, talks to an Express API using JSON. The server validates each message, matches it to one of seventy-eight topics using weighted keywords, updates favour and progress, and returns Augustus's reply with its source. All the content is structured JSON, so history can be corrected without touching code. Here it's running locally: the server on port 3001, the client on 5173, configured with `.env` files and no external AI service.”
 
-**Voiceover:**
+### 4. Guided Tour <small>(1:20–1:35)</small>
 
-> “The chatbot is running locally in the browser. The opening tutorial explains how to ask questions, how favour works, and how the chapters and conversation history fit together. Users can select a suggested question or type their own, so they can start with guidance or explore independently.”
+**Show**
 
-## Interaction one: Augustus’s name — 2:20–3:00
+- The first and last steps of the guided tour
 
-**Show:** Select “Why are you called Augustus?” Let the answer finish typing, and show the favour feedback.
+**Say**
 
-**Voiceover:**
+> “New visitors get a short guided tour of questions, favour, chapters and the chat log. The Help button replays it, which suits a museum where every visitor is new.”
 
-> “I’ll begin with a suggested question: ‘Why are you called Augustus?’ He explains that he was born Gaius Octavius and that the Senate gave him the name Augustus, meaning ‘the revered one’. The question reveals the Annals entry ‘From Octavius to Augustus’. The answer is delivered in Augustus’s composed, authoritative voice, and the interface shows how the exchange affects his favour.”
+### 5. Interaction One: His Name <small>(1:35–2:00)</small>
 
-## Interaction two: a follow-up and a change of topic — 3:00–3:55
+**Show**
 
-**Show:** Type or select “Was Julius Caesar your father?” Then change topic and ask “How did you rebuild Rome?” Show the responses and favour changes.
+- Select the suggested question, **“Why are you called Augustus?”**
+- Let the answer finish typing
+- Point to the source line, the favour change and the Annals pop-up
 
-**Voiceover:**
+**Say**
 
-> “I can follow up on his family history by asking whether Julius Caesar was his father. Augustus clarifies that Caesar was his great-uncle and adopted him in his will. Now I’ll change topic and ask how he rebuilt Rome. He replies, ‘I found Rome a city of brick and left it a city of marble,’ and mentions restoring eighty-two temples. These exchanges show that users can move between topics without losing the conversation. The typed dialogue, portrait and favour feedback make each turn visible.”
+> “I'll pick a suggested question: ‘Why are you called Augustus?’ He explains he was born Gaius Octavius, and the Senate named him ‘the revered one’. The answer cites Suetonius and his own *Res Gestae*, favour rises by five, and a new Annals entry unlocks.”
 
-## Interaction three: peace and historical context — 3:55–4:30
+### 6. Change of Topic <small>(2:00–2:25)</small>
 
-**Show:** Ask “Tell me about the peace you brought.” Allow the answer to finish, then show the favour display.
+**Show**
 
-**Voiceover:**
+- Type **“How did you rebuild Rome?”**
+- Point to the **“Quoted”** marker
+- Point to the next rank under the favour bar
 
-> “A third topic lets us explore Augustus’s public legacy. He describes the closing of the Temple of Janus as a sign that Rome was at peace. This gives users a way to move from his name and family to politics and Roman society. The current build uses configured dialogue for its responses rather than an external generative-AI service.”
+**Say**
 
-## Progression and consequences — 4:30–5:15
+> “Visitors can also type freely and change topic at any time. ‘How did you rebuild Rome?’ ‘I found Rome a city of brick and left it a city of marble.’ It's marked as quoted, because the sources attribute those words to him. Under the favour bar, the next rank, Citizen, is shown at thirty-five per cent.”
 
-**Show:** The chapter list, current progress and the Chapter III requirement. Do not imply the chapter is unlocked unless the prepared state shows that.
+### 7. Consequences <small>(2:25–2:40)</small>
 
-**Voiceover:**
+**Show**
 
-> “The story is organised into four chapters: *First Light*, *The Senate*, *The House of Augustus* and *Legacy*. A chapter has ten questions, and the progress indicator shows how far the player has gone. Chapter III also requires at least fifty per cent favour. By the end, favour shapes Augustus’s farewell: the visitor may be exiled, leave as a citizen, or become his friend. The choices therefore affect more than the tone of a single reply.”
+- Type **“So you're a king in all but name?”**
 
-## Annals, sources and conversation history — 5:15–5:55
+**Say**
 
-**Show:** Open the Annals after asking the three topics. Show the unlocked entries, progress count and “Find out more” section. Then show the chat log.
+> “Choices cut both ways. Calling him a king earns a warning, a stern expression and five points lost. Low favour can lock a chapter and change how the day ends.”
 
-**Voiceover:**
+### 8. Recovery and Safety <small>(2:40–3:00)</small>
 
-> “The Annals fills in as users explore. Here we can revisit entries about Augustus’s name, Caesar’s adoption and the rebuilding of Rome. The Annals also lists sources for further reading, including Suetonius, Cassius Dio and Augustus’s own *Res Gestae*. The project distinguishes the story’s written dialogue from the historical information in these entries. The chat log provides another way to review questions and answers.”
+**Show**
 
-## Privacy and shared-device context — 5:55–6:25
+- Type nonsense, such as **“asdfgh”**
 
-**Show:** Open the privacy notice. Show the new-chat and restart controls without clearing data during the recording.
+**Say**
 
-**Voiceover:**
+> “If he can't understand a message, he asks you to try again rather than guessing. Small talk like ‘hello’ doesn't count as a question, graphic or offensive requests are politely refused, and the server rejects anything over two thousand characters.”
 
-> “The new-chat and restart controls are useful when someone wants to begin again or when a museum device is passed to another visitor. The privacy notice explains that this version stores conversation and progress data, and that saved data is shared across visitors. Users should not enter personal or sensitive information. For a live demonstration, we use a local demo copy rather than resetting a shared deployment.”
+### 9. Progression and Endings <small>(3:00–3:45)</small>
 
-## Summary — 6:25–6:40
+**Show**
 
-**Show:** Close the notice, return to the conversation screen and finish on the project title.
+- The chapter panel with progress and the Chapter III requirement
+- Switch to the pre-played window
+- Finish Chapter IV
+- Show the ending screen, its reward and the **“Endings reached”** counter
 
-**Voiceover:**
+**Say**
 
-> “With guided prompts, historical dialogue, meaningful choices and a growing record of discoveries, *Day in the Life of Augustus Caesar* gives users an active way to explore Roman history. Thank you for watching.”
+> “The day has four chapters: First Light, The Senate, The House of Augustus and Legacy, each ten exchanges long. Chapter III needs fifty per cent favour, enforced by the server. Favour then decides the ending: below twenty per cent you're exiled, between twenty and eighty you leave as a citizen, and at eighty or above you become his friend. The day can also end early. Five questions in a row at zero favour means instant exile, and saying goodbye lets you leave as a citizen. Each ending earns a reward, and the game counts the endings you've found, which encourages replays.”
 
-## Rubric coverage
+### 10. Annals and Sources <small>(3:45–4:05)</small>
 
-- **Persona and design choices:** history teachers, museum visitors and history enthusiasts, with features chosen to support their needs.
-- **Context of use:** guided self-service, independent exploration, and shared-device considerations.
-- **Chatbot running locally:** shown at the start of the demo.
-- **A few clear interactions:** three historical topics, a follow-up, favour feedback, chapter progression and Annals entries.
-- **Required structure:** introduction, demo, explanation and summary.
-- **Recording requirements:** human narration, legible screen, steady pace, concise editing and professional presentation.
+**Show**
 
-Keep the narration accurate to the captured build. If the assignment has a shorter limit, retain the introduction, two interactions, Annals, privacy note and summary, and trim the other sections rather than speaking faster.
+- The Annals:
+  - **“Augustus at a glance”**
+  - Unlocked entries
+  - Locked hints
+  - **“Find out more”**
+- The chat log
+
+**Say**
+
+> “The Annals has eighteen entries that unlock as topics come up, with hints for what to ask next. It lists the ancient sources behind the dialogue, like Suetonius, Cassius Dio and the *Res Gestae*, and suggests further reading. The chat log keeps the full conversation.”
+
+### 11. Privacy and Shared Devices <small>(4:05–4:35)</small>
+
+**Show**
+
+- The privacy notice
+- Saved conversations
+- **New chat**
+- **Restart**
+- **Clear my data**
+
+> Do not actually clear data while recording.
+
+**Say**
+
+> “For shared classroom and museum devices, there are no accounts. Each browser gets a random identifier, so visitors can't see each other's chats, and personal details like emails and phone numbers are removed before saving. Visitors can delete a chat, start a new one or restart the story, and Clear my data wipes everything at the end of a session. Unused data is deleted after thirty days.”
+
+### 12. Responsive and Accessible <small>(4:35–4:45)</small>
+
+**Show**
+
+- Narrow the window so the side panels collapse
+- Widen the window again
+
+**Say**
+
+> “On tablets, the side panels collapse into buttons. Sound can be muted, animations respect reduced-motion settings, and replies are announced to screen readers.”
+
+### 13. Staff Page and Security <small>(4:45–5:15)</small>
+
+**Show**
+
+- Navigate to `/#admin`
+- Sign in
+- Open a test conversation
+- Delete one question and answer
+- Sign out
+
+**Say**
+
+> “Staff can review and moderate saved conversations here. The password lives only in the server's `.env` file, and with none set, staff access is switched off. Wrong passwords are limited to ten every fifteen minutes, and visitors appear anonymously. Across the API, we also use security headers, restrict which sites can call it, and rate-limit chat messages.”
+
+### 14. Engineering Process <small>(5:15–5:40)</small>
+
+**Show**
+
+- The GitHub repository's branches and closed pull requests
+- The JSDoc comments in `matching.js`
+
+**Say**
+
+> “Each feature was built on its own branch and merged through pull requests, so teammates could review every change. Requirement IDs appear in code comments, linking features back to the specification, and significant functions are documented with JSDoc. We checked the frontend with ESLint and production builds. [TEAM: one sentence on how you actually tested.]”
+
+### 15. Summary <small>(5:40–6:00)</small>
+
+**Show**
+
+- Return to the conversation screen
+- Finish on the project title
+
+**Say**
+
+> “Guided, sourced and shaped by your choices, *Day in the Life of Augustus Caesar* makes Roman history something you take part in. Thank you for watching.”
