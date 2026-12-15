@@ -1,3 +1,6 @@
+/**
+ * @fileoverview Defines the rewards shown for story endings and their display order.
+ */
 // A keepsake for each ending, shown in the top bar once it has been reached. They are kept when
 // the story is restarted, so players can try to collect all three.
 

@@ -1,3 +1,6 @@
+/**
+ * @fileoverview Exposes a lightweight endpoint for checking API server availability.
+ */
 import express from 'express'
 
 // GET /api/health: a quick check that the server is running

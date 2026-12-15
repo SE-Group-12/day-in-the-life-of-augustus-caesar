@@ -1,3 +1,6 @@
+/**
+ * @fileoverview Defines endpoints for listing, loading, and deleting the current visitor's chats.
+ */
 import express from 'express'
 import fs from 'node:fs/promises'
 import path from 'node:path'

@@ -1,3 +1,6 @@
+/**
+ * @fileoverview Chooses story endings from favour and loads their configured text.
+ */
 import { ENDINGS_PATH, HIGH_ENDING_FROM, LOW_ENDING_BELOW } from '../config.js'
 import { readJsonFile } from '../utils/files.js'
 

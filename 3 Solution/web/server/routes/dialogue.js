@@ -1,3 +1,6 @@
+/**
+ * @fileoverview Serves chapter opening text and suggested questions to the client.
+ */
 import express from 'express'
 import { getDialoguePath, isSafeId, readJsonFile } from '../utils/files.js'
 

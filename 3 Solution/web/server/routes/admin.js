@@ -1,3 +1,6 @@
+/**
+ * @fileoverview Defines authenticated staff endpoints for reviewing and removing saved chats.
+ */
 import express from 'express'
 import fs from 'node:fs/promises'
 import path from 'node:path'

@@ -1,3 +1,6 @@
+/**
+ * @fileoverview Scopes requests to pseudonymous visitors and removes expired visitor data.
+ */
 import { AsyncLocalStorage } from 'node:async_hooks'
 import { createHash } from 'node:crypto'
 import fs from 'node:fs/promises'

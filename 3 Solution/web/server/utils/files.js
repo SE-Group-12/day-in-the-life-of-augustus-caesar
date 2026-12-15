@@ -1,3 +1,6 @@
+/**
+ * @fileoverview Provides safe path and JSON helpers for dialogue and visitor data files.
+ */
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import { randomUUID } from 'node:crypto'

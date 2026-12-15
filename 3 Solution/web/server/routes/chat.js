@@ -1,3 +1,6 @@
+/**
+ * @fileoverview Handles submitted dialogue, server-owned favour and progression, and chat storage.
+ */
 import express from 'express'
 import { CHAPTER_IDS, FAREWELL_ENDING, FINAL_CHAPTER_ID, ZERO_FAVOUR_LIMIT } from '../config.js'
 import { chatLimiter } from '../middleware/rateLimiter.js'

@@ -1,3 +1,6 @@
+/**
+ * @fileoverview Defines the favour thresholds and rank labels displayed by the client.
+ */
 // Favour settings and the ranks shown under the favour pillar.
 // (The server decides favour; these only change what the page shows.)
 

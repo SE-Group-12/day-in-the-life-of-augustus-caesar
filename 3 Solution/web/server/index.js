@@ -1,3 +1,6 @@
+/**
+ * @fileoverview Configures the Express API, mounts middleware and routes, and starts the server.
+ */
 import 'dotenv/config'
 import express from 'express'
 import fs from 'node:fs'

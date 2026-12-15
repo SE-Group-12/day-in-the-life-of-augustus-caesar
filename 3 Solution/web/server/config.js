@@ -1,3 +1,6 @@
+/**
+ * @fileoverview Defines server environment settings, data paths, and story progression rules.
+ */
 import path from 'node:path'
 
 // Settings for the server and the story, in one place.

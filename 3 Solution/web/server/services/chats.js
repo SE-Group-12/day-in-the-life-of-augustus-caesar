@@ -1,3 +1,6 @@
+/**
+ * @fileoverview Creates default conversations and removes chats beyond the chapter retention limit.
+ */
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import { MAX_SAVED_CHATS_PER_CHAPTER, STARTING_FAVOUR } from '../config.js'

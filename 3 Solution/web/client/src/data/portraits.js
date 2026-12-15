@@ -1,3 +1,6 @@
+/**
+ * @fileoverview Maps Augustus's portrait assets and accessible descriptions to story states.
+ */
 import augustusPortrait from '../assets/augustus-portrait.png'
 import augustusAngry from '../assets/augustus-angry.png'
 import augustusStern from '../assets/augustus-stern.png'

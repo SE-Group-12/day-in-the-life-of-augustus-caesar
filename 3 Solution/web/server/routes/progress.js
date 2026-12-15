@@ -1,3 +1,6 @@
+/**
+ * @fileoverview Reports or resets the current visitor's story progression.
+ */
 import express from 'express'
 import fs from 'node:fs/promises'
 import { CHAPTER_LENGTH, CHAPTER_REQUIREMENTS } from '../config.js'

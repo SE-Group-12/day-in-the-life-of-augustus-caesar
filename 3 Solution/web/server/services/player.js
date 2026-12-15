@@ -1,3 +1,6 @@
+/**
+ * @fileoverview Loads and saves player progress and determines chapter access and progress.
+ */
 import path from 'node:path'
 import {
   CHAPTER_IDS,

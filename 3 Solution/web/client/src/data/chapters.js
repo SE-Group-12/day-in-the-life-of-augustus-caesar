@@ -1,3 +1,6 @@
+/**
+ * @fileoverview Defines the client-visible story year, chapter metadata, and opening message.
+ */
 import forumTemple from '../assets/forum-temple.png'
 import forumTempleDay from '../assets/forum-temple-day.png'
 import palatineHouse from '../assets/palatine-house.png'
