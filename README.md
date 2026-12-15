@@ -6,6 +6,7 @@
 
 ## Primary Contributors:
 | Name | GitHub Account |
+| --- | --- |
 | Hubert Ginda | Hubadad / HubertG07 |
 | Joshua Shibu | Josh-913 |
 | Jude Baily | jballz64 |
