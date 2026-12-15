@@ -5,10 +5,11 @@
 #### The repository contains a complete collection of project documentation and code files.
 
 ## Primary Contributors:
-- Hubert Ginda
-- Joshua Shibu
-- Jude Bailey
-- Robert Fall
+| Name | GitHub Account |
+| Hubert Ginda | Hubadad / HubertG07 |
+| Joshua Shibu | Josh-913 |
+| Jude Baily | jballz64 |
+| Robert Fall | RobbieFaLL |
 
 ## Local Development Setup
 
